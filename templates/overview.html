@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+
+{% block title %}🛡️ PERTASHIELD-NMS - Regional JBT Command Center{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet.js CSS 1.9.4 -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- Location-Centric Custom Radar & Badge CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+{% endblock %}
+
+{% block page_title %}<i class="fa-solid fa-chart-pie text-primary me-2"></i> Overview Analytics & Command Center{% endblock %}
+
+{% block content %}
+<!-- Emergency Banner Container -->
+<div id="emergency-banner-container" class="mb-4">
+    <div class="alert alert-success d-flex align-items-center justify-content-between p-3 border border-success border-opacity-20 rounded-3 shadow-sm mb-0" style="background: rgba(16, 185, 129, 0.08);">
+        <div class="d-flex align-items-center gap-3">
+            <i class="fa-solid fa-shield-check fs-3 text-success"></i>
+            <div>
+                <h6 class="mb-0 fw-bold text-success">Sistem Berjalan Normal</h6>
+                <small class="card-sub-text">Seluruh infrastruktur jaringan Pertamina terpantau beroperasi stabil (100% Availability).</small>
+            </div>
+        </div>
+        <span class="badge-overall badge-all-up px-3 py-2">HEALTHY</span>
+    </div>
+</div>
+
+<!-- 4 KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <!-- Total Devices -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="noc-card p-3 d-flex align-items-center justify-content-between" style="border-top: 2px solid var(--pertamina-blue) !important;">
+            <div>
+                <div class="card-sub-text small fw-semibold text-uppercase tracking-wider">Total Perangkat</div>
+                <div id="stat-total" class="metric-value mt-2 code-font" style="color: var(--pertamina-blue);">0</div>
+            </div>
+            <div class="p-3 rounded-3 fs-3" style="background: rgba(0, 91, 170, 0.1); color: var(--pertamina-blue);">
+                <i class="fa-solid fa-network-wired"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Devices Online (UP) -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="noc-card p-3 d-flex align-items-center justify-content-between" style="border-top: 2px solid #10b981 !important;">
+            <div>
+                <div class="card-sub-text small fw-semibold text-uppercase tracking-wider">Devices Online (UP)</div>
+                <div id="stat-online" class="metric-value mt-2 code-font" style="color: #10b981;">0</div>
+            </div>
+            <div class="p-3 rounded-3 fs-3" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                <i class="fa-solid fa-server"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Devices Offline (DOWN) -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="noc-card p-3 d-flex align-items-center justify-content-between" style="border-top: 2px solid #ef4444 !important;">
+            <div>
+                <div class="card-sub-text small fw-semibold text-uppercase tracking-wider">Devices Offline (DOWN)</div>
+                <div id="stat-offline" class="metric-value mt-2 code-font" style="color: #ef4444;">0</div>
+            </div>
+            <div class="p-3 rounded-3 fs-3" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Network Availability % -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="noc-card p-3 d-flex align-items-center justify-content-between" style="border-top: 2px solid #0284c7 !important;">
+            <div>
+                <div class="card-sub-text small fw-semibold text-uppercase tracking-wider">Network Availability</div>
+                <div id="stat-availability" class="metric-value mt-2 code-font" style="color: #0284c7;">100%</div>
+            </div>
+            <div class="p-3 rounded-3 fs-3" style="background: rgba(2, 132, 199, 0.1); color: #0284c7;">
+                <i class="fa-solid fa-percent"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Command Center Operational Map Section (GIS Interactive Map) -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="noc-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                        🗺️ PERTASHIELD Spatial Health Map - Regional JBT Semarang
+                    </h6>
+                    <small class="card-sub-text">Peta interaktif status operasional jaringan lokasi ter-update setiap 5 detik</small>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <select id="map-filter-status" class="form-select search-input small py-1 px-3" style="width: auto;">
+                        <option value="ALL">Semua Status Lokasi</option>
+                        <option value="ALL_UP">ALL_UP (Healthy)</option>
+                        <option value="PARTIAL_DOWN">PARTIAL_DOWN (Warning)</option>
+                        <option value="TOTAL_DOWN">TOTAL_DOWN (Critical)</option>
+                    </select>
+                    <button id="btn-simulate-partial" class="btn btn-sm btn-warning text-dark px-3 py-1-5 rounded-pill fw-semibold" title="Simulasi kondisi Partial Down pada Lantai 2 NOC Room">
+                        <i class="fa-solid fa-bolt me-1"></i> Tes Partial Down
+                    </button>
+                    <button id="btn-reset-simulation" class="btn btn-sm btn-outline-secondary px-2 py-1-5 rounded-pill fw-semibold" title="Reset status ke real-time Prometheus">
+                        <i class="fa-solid fa-rotate-left me-1"></i> Reset
+                    </button>
+                    <button id="btn-refresh-map" class="btn btn-sm btn-pertamina-blue px-3 py-1-5 rounded-pill fw-semibold">
+                        <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh Map
+                    </button>
+                </div>
+            </div>
+            <!-- GIS Map Canvas Container (Heights controlled dynamically via CSS Media Queries) -->
+            <div id="gis-map" class="w-100"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section: Separate UP & DOWN Trend Charts -->
+<div class="row g-4 mb-4">
+    <!-- Doughnut Chart: Ratio UP vs DOWN -->
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="noc-card p-3 p-md-4 h-100">
+            <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                <i class="fa-solid fa-chart-pie text-primary"></i> Rasio Status Jaringan
+            </h6>
+            <small class="card-sub-text d-block mb-3">Proporsi perangkat Online (UP) vs Offline (DOWN)</small>
+            <div class="chart-wrapper">
+                <canvas id="doughnutChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Line Chart 1: Perangkat UP (Online) -->
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="noc-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-circle-check text-success"></i> Tren Perangkat UP (Online)
+                    </h6>
+                    <small class="card-sub-text">Jumlah target aktif merespons (Per detik)</small>
+                </div>
+                <span class="status-badge badge-all-up code-font">UP</span>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="upTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Line Chart 2: Perangkat DOWN (Offline / Insiden) -->
+    <div class="col-12 col-md-12 col-xl-4">
+        <div class="noc-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-danger"></i> Tren Perangkat DOWN (Offline)
+                    </h6>
+                    <small class="card-sub-text">Lonjakan insiden/terputus (Spike jika ada drop)</small>
+                </div>
+                <span class="status-badge badge-total-down code-font">DOWN</span>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="downTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Flaky / Trouble Ranking Section -->
+<div class="row">
+    <div class="col-12">
+        <div class="noc-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-fire-flame-curved text-warning fs-5"></i> Top Wi-Fi / Perangkat Paling Sering Trouble
+                    </h6>
+                    <small class="card-sub-text">Peringkat perangkat dengan akumulasi durasi terputus terbanyak</small>
+                </div>
+                <a href="/monitoring" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill">Lihat Selengkapnya <i class="fa-solid fa-arrow-right ms-1"></i></a>
+            </div>
+            <div id="flaky-devices-container" class="row g-3">
+                <div class="text-center py-3 card-sub-text small">
+                    <i class="fa-solid fa-spinner fa-spin me-1"></i> Memuat data analisis trouble...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detail Perangkat Lokasi (#deviceDetailModal) -->
+<div class="modal fade" id="deviceDetailModal" tabindex="-1" aria-labelledby="deviceDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content noc-card border-0">
+            <!-- Modal Header -->
+            <div class="modal-header border-bottom border-secondary border-opacity-20 px-3 px-md-4 py-3 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="p-2 bg-primary bg-opacity-10 text-primary rounded-3">
+                        <i class="fa-solid fa-location-dot fs-4"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title card-title-text fw-bold mb-0" id="modalLocationName">Depo Tegal Area</h5>
+                        <small class="card-sub-text code-font" id="modalLocationId">ID: site_tegal</small>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <span id="modalOverallBadge" class="badge-overall badge-all-up">
+                        <i class="fa-solid fa-circle-check"></i> ALL_UP
+                    </span>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+
+            <!-- Modal Body: Interactive Device Table -->
+            <div class="modal-body p-3 p-md-4">
+                <!-- Location Meta Information Bar -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between p-2 p-md-3 rounded-3 mb-3 bg-body-tertiary border border-secondary border-opacity-20 gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <small class="card-sub-text fw-semibold">
+                            <i class="fa-solid fa-map-pin me-1 text-danger"></i>Koordinat: 
+                            <span id="modalCoords" class="code-font text-primary">-6.8671, 109.1378</span>
+                        </small>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 small code-font fw-bold">
+                        <span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>UP: <span id="modalUpCount">0</span></span>
+                        <span class="text-danger"><i class="fa-solid fa-circle-xmark me-1"></i>DOWN: <span id="modalDownCount">0</span></span>
+                        <span class="text-primary"><i class="fa-solid fa-server me-1"></i>Total: <span id="modalTotalDevices">0</span></span>
+                    </div>
+                </div>
+
+                <!-- Minimalist Table Container -->
+                <div class="table-responsive rounded-3 border border-secondary border-opacity-20">
+                    <table class="table table-hover align-middle mb-0 noc-table text-nowrap">
+                        <thead>
+                            <tr class="code-font text-uppercase small">
+                                <th scope="col"><i class="fa-solid fa-cubes me-1"></i>Device Type</th>
+                                <th scope="col"><i class="fa-solid fa-network-wired me-1"></i>IP Address</th>
+                                <th scope="col" class="text-center"><i class="fa-solid fa-heart-pulse me-1"></i>Status</th>
+                                <th scope="col"><i class="fa-solid fa-clock me-1"></i>Last Checked</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalDeviceTableBody">
+                            <!-- Populated dynamically via JS -->
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">
+                                    <i class="fa-solid fa-spinner fa-spin me-2"></i> Memuat daftar perangkat...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer border-top border-secondary border-opacity-20 px-3 px-md-4 py-3 flex-wrap justify-content-between gap-2">
+                <small class="card-sub-text code-font">Status dihitung secara real-time via Prometheus engine.</small>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-secondary px-3 px-md-4 fw-semibold" data-bs-dismiss="modal">
+                        Tutup
+                    </button>
+                    <button type="button" id="btnModalRefresh" class="btn btn-primary px-3 px-md-4 fw-semibold d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate"></i> Refresh Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet.js 1.9.4 Script -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Overview Chart.js Handler Script -->
+<script src="{{ url_for('static', filename='js/overview.js') }}"></script>
+<!-- GIS Location Map Manager Script -->
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+
+<script>
+    function updateOverviewTheme() {
+        if (window.updateOverviewChartsTheme) {
+            window.updateOverviewChartsTheme();
+        }
+    }
+
+    $('#btn-toggle-theme').on('click', function () {
+        setTimeout(updateOverviewTheme, 50);
+    });
+
+    function fetchOverviewStatus() {
+        $.ajax({
+            url: '/api/status',
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                if (res.status === 'success') {
+                    const total = res.summary.total;
+                    const online = res.summary.online;
+                    const offline = res.summary.offline;
+
+                    $('#stat-total').text(total);
+                    $('#stat-online').text(online);
+                    $('#stat-offline').text(offline);
+
+                    const percent = total > 0 ? ((online / total) * 100).toFixed(1) : 0;
+                    $('#stat-availability').text(percent + '%');
+
+                    // Emergency Banner Update
+                    const bannerContainer = $('#emergency-banner-container');
+                    if (res.system_health && !res.system_health.prometheus_online) {
+                        bannerContainer.html(`
+                            <div class="alert alert-danger d-flex align-items-center justify-content-between p-3 border border-danger border-opacity-30 rounded-3 shadow-sm mb-0" style="background: rgba(239, 68, 68, 0.12);">
+                                <div class="d-flex align-items-center gap-3">
+                                    <i class="fa-solid fa-server fs-3 text-danger"></i>
+                                    <div>
+                                        <h6 class="mb-0 fw-bold text-danger">🚨 PERINGATAN DARURAT: SERVER PROMETHEUS MATI / UNREACHABLE</h6>
+                                        <small class="text-danger">Engine pemantauan Prometheus (127.0.0.1:9090) terputus. Pemantauan terhenti dan seluruh target jaringan ditandai DOWN!</small>
+                                    </div>
+                                </div>
+                                <a href="/system" class="btn btn-sm btn-danger px-3 py-2 fw-bold">Buka Status Sistem <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                            </div>
+                        `);
+                    } else if (offline > 0) {
+                        bannerContainer.html(`
+                            <div class="alert alert-danger d-flex align-items-center justify-content-between p-3 border border-danger border-opacity-30 rounded-3 shadow-sm mb-0" style="background: rgba(239, 68, 68, 0.12);">
+                                <div class="d-flex align-items-center gap-3">
+                                    <i class="fa-solid fa-triangle-exclamation fs-3 text-danger"></i>
+                                    <div>
+                                        <h6 class="mb-0 fw-bold text-danger">🚨 PERINGATAN GANGGUAN DARURAT</h6>
+                                        <small class="text-danger">Terdeteksi <strong>${offline} perangkat</strong> terputus / offline. Tindakan pemulihan diperlukan!</small>
+                                    </div>
+                                </div>
+                                <a href="/monitoring" class="btn btn-sm btn-danger px-3 py-2 fw-bold">Buka Status Live <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                            </div>
+                        `);
+                    } else {
+                        bannerContainer.html(`
+                            <div class="alert alert-success d-flex align-items-center justify-content-between p-3 border border-success border-opacity-20 rounded-3 shadow-sm mb-0" style="background: rgba(16, 185, 129, 0.08);">
+                                <div class="d-flex align-items-center gap-3">
+                                    <i class="fa-solid fa-shield-check fs-3 text-success"></i>
+                                    <div>
+                                        <h6 class="mb-0 fw-bold text-success">Sistem Berjalan Normal</h6>
+                                        <small class="card-sub-text">Seluruh infrastruktur jaringan Pertamina terpantau beroperasi stabil (100% Availability).</small>
+                                    </div>
+                                </div>
+                                <span class="badge-overall badge-all-up px-3 py-2">HEALTHY</span>
+                            </div>
+                        `);
+                    }
+
+                    // Update Synchronous Snapshot Real-Time Data (Doughnut & Line Trend Chart)
+                    if (window.updateNetworkTrendData && res.devices) {
+                        window.updateNetworkTrendData(res.devices, null, res.summary);
+                    }
+                }
+            }
+        });
+    }
+
+    function fetchTopFlakyOverview() {
+        $.ajax({
+            url: '/api/incidents/top-flaky',
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                if (res.status === 'success') {
+                    const container = $('#flaky-devices-container');
+                    container.empty();
+                    if (!res.top_flaky_devices || res.top_flaky_devices.length === 0) {
+                        container.html(`
+                            <div class="col-12 text-center py-3 card-sub-text small">
+                                <i class="fa-solid fa-shield-halved text-success fs-4 d-block mb-1"></i>
+                                Belum ada rekaman gangguan jaringan. Semua perangkat berjalan stabil.
+                            </div>
+                        `);
+                        return;
+                    }
+
+                    res.top_flaky_devices.forEach((item, index) => {
+                        const rankColor = index === 0 ? 'text-danger' : (index === 1 ? 'text-warning' : 'text-primary');
+                        container.append(`
+                            <div class="col-12 col-md-6 col-xl-4">
+                                <div class="flaky-item d-flex align-items-center justify-content-between p-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="fw-bold fs-5 ${rankColor} code-font">#${index + 1}</span>
+                                        <div>
+                                            <div class="fw-bold card-title-text code-font small mb-0">${item.ip_address}</div>
+                                            <div class="card-sub-text" style="font-size: 0.75rem;">${item.location}</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge-overall badge-total-down px-2 py-1" style="font-size: 0.7rem;">
+                                            ${item.failure_count} Failures
+                                        </span>
+                                        <div class="card-sub-text code-font mt-1 fw-medium" style="font-size: 0.7rem;">${item.total_downtime_str}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `);
+                    });
+                }
+            }
+        });
+    }
+
+    initOverviewCharts();
+    fetchOverviewStatus();
+    fetchTopFlakyOverview();
+
+    setInterval(fetchOverviewStatus, 15000);
+    setInterval(fetchTopFlakyOverview, 15000);
+</script>
+{% endblock %}
+

@@ -1,0 +1,27 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables (sensitive data)
+.env
+
+# Logs
+logs/
+*.log
+
+# Uploaded files
+uploads/*
+!uploads/.gitkeep
+
+# Virtual environment
+venv/
+.venv/
+env/
+ENV/
+
+# IDE / OS settings
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

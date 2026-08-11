@@ -1,0 +1,7 @@
+flask
+waitress
+pandas
+openpyxl
+requests
+pyyaml
+python-dotenv

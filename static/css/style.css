@@ -1,0 +1,357 @@
+/* ==========================================================================
+   PERTASHIELD-NMS - Enterprise NOC Visual Styling & GIS Map CSS (style.css)
+   Clean, Elegant & Enterprise Design System
+   ========================================================================== */
+
+/* 1. Map Markers & Clean Dot Styling (No Loud Animations) */
+
+/* Base Marker Wrapper */
+.radar-marker {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.radar-marker:hover {
+    transform: scale(1.2);
+    z-index: 1000 !important;
+}
+
+/* Inner Dot Pin */
+.radar-marker-inner {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    z-index: 2;
+}
+
+/* Hide / Disable loud radar pulse rings */
+.radar-marker-pulse {
+    display: none !important;
+}
+
+/* Status ALL_UP: Clean Solid Emerald Green with Soft Glow */
+.marker-all-up {
+    background-color: rgba(16, 185, 129, 0.18);
+    border: 2px solid #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.35);
+}
+.marker-all-up .radar-marker-inner {
+    background-color: #10b981;
+}
+
+/* Status PARTIAL_DOWN: Clean Solid Amber with Soft Glow */
+.marker-partial-down {
+    background-color: rgba(245, 158, 11, 0.18);
+    border: 2px solid #f59e0b;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+}
+.marker-partial-down .radar-marker-inner {
+    background-color: #f59e0b;
+}
+
+/* Status TOTAL_DOWN: Clean Solid Red with Soft Glow */
+.marker-total-down {
+    background-color: rgba(239, 68, 68, 0.18);
+    border: 2px solid #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+}
+.marker-total-down .radar-marker-inner {
+    background-color: #ef4444;
+}
+
+/* Disable old pulse keyframe animations if present */
+@keyframes pulse-radar-fast {
+    0%, 100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pulse-radar-soft {
+    0%, 100% { transform: scale(1); opacity: 1; }
+}
+
+/* 2. Cards & Corporate Dark Slate Styling */
+
+.noc-card {
+    background-color: var(--bg-card);
+    border-radius: 10px !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    color: var(--text-title);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body.dark-theme .noc-card {
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+body.light-theme .noc-card {
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+.noc-card:hover {
+    border-color: rgba(0, 91, 170, 0.35) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Card Hierarchy Typography */
+.card-title-text {
+    color: var(--text-title);
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+}
+
+.card-sub-text {
+    color: var(--text-muted);
+    font-size: 0.775rem;
+    font-weight: 500;
+}
+
+.metric-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+/* Flaky Device Item Styling */
+.flaky-item {
+    background-color: var(--flaky-bg);
+    border: 1px solid var(--flaky-border);
+    border-radius: 8px;
+    transition: background-color 0.2s ease;
+}
+
+.flaky-item:hover {
+    background-color: rgba(0, 91, 170, 0.05);
+}
+
+/* 3. Minimalist Table & Pill Status Badges */
+
+/* Minimalist Table */
+.noc-table {
+    color: var(--table-text);
+    vertical-align: middle;
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: none !important;
+}
+
+.noc-table th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #1e293b !important;
+    color: #94a3b8 !important;
+    font-size: 0.725rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 10px 16px !important;
+}
+
+.noc-table td {
+    border-bottom: 1px solid var(--table-border) !important;
+    background-color: var(--table-bg);
+    padding: 11px 16px !important;
+    font-size: 0.85rem !important;
+    color: var(--table-text);
+}
+
+/* Soft Zebra-Striping */
+.noc-table tbody tr:nth-of-type(even) td {
+    background-color: rgba(255, 255, 255, 0.015) !important;
+}
+
+.noc-table tbody tr:hover td {
+    background-color: var(--table-hover) !important;
+}
+
+/* Pill Status Badges */
+.badge-overall,
+.status-badge {
+    padding: 4px 12px !important;
+    border-radius: 9999px !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.02em !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    text-transform: uppercase;
+    animation: none !important;
+}
+
+.badge-all-up,
+.badge-device-up,
+.badge-up,
+.badge-resolved {
+    background-color: rgba(16, 185, 129, 0.12) !important;
+    color: #10b981 !important;
+    border: 1px solid rgba(16, 185, 129, 0.25) !important;
+    animation: none !important;
+}
+
+.badge-partial-down {
+    background-color: rgba(245, 158, 11, 0.12) !important;
+    color: #f59e0b !important;
+    border: 1px solid rgba(245, 158, 11, 0.25) !important;
+    animation: none !important;
+}
+
+.badge-total-down,
+.badge-device-down,
+.badge-down,
+.badge-ongoing {
+    background-color: rgba(239, 68, 68, 0.12) !important;
+    color: #ef4444 !important;
+    border: 1px solid rgba(239, 68, 68, 0.25) !important;
+    animation: none !important;
+}
+
+.badge-device-status {
+    padding: 3px 10px !important;
+    border-radius: 9999px !important;
+    font-size: 0.725rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.02em !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    animation: none !important;
+}
+
+/* Disable noisy red badge pulse keyframe */
+@keyframes pulse-red-badge {
+    0%, 100% { box-shadow: none; }
+}
+
+/* 4. GIS Map Container Styling & Dynamic Responsive Heights */
+
+#gis-map {
+    position: relative;
+    width: 100%;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    background-color: #0f172a;
+    transition: height 0.3s ease;
+}
+
+/* Desktop Screens (> 992px) */
+@media (min-width: 992px) {
+    #gis-map {
+        height: 480px !important;
+    }
+}
+
+/* Tablet Screens (768px - 991.98px) */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    #gis-map {
+        height: 400px !important;
+    }
+}
+
+/* Mobile Screens (< 767.98px) */
+@media (max-width: 767.98px) {
+    #gis-map {
+        height: 320px !important;
+    }
+}
+
+/* 5. Chart Wrapper Responsive Height */
+.chart-wrapper {
+    position: relative;
+    width: 100%;
+    height: 230px;
+}
+
+@media (max-width: 767.98px) {
+    .chart-wrapper {
+        height: 200px !important;
+    }
+}
+
+/* 6. Comprehensive Mobile UI/UX Responsive Adjustments (< 992px) */
+
+@media (max-width: 991.98px) {
+    .sidebar {
+        position: relative !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: auto !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--sidebar-border) !important;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08) !important;
+    }
+
+    .sidebar-menu {
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        padding: 0.75rem 0.5rem !important;
+        gap: 6px !important;
+    }
+
+    .nav-link-custom {
+        padding: 8px 14px !important;
+        font-size: 0.8rem !important;
+        border-radius: 8px !important;
+    }
+
+    .main-wrapper {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+
+    .topbar {
+        padding: 0.75rem 1rem !important;
+        justify-content: center !important;
+    }
+
+    .topbar > div {
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+    }
+}
+
+/* Smartphone Adjustments (< 576px) */
+@media (max-width: 575.98px) {
+    .metric-value {
+        font-size: 1.6rem !important;
+    }
+
+    .noc-card {
+        padding: 1rem !important;
+    }
+
+    .topbar h5 {
+        font-size: 0.95rem !important;
+        text-align: center;
+    }
+
+    .modal-body {
+        padding: 1rem !important;
+    }
+
+    .modal-footer {
+        padding: 0.75rem 1rem !important;
+    }
+
+    .status-badge {
+        font-size: 0.725rem !important;
+        padding: 3px 8px !important;
+    }
+}

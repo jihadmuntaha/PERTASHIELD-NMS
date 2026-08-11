@@ -1,0 +1,191 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+scrape_configs:
+- job_name: prometheus
+  static_configs:
+  - targets:
+    - localhost:9090
+    labels:
+      location_id: PROMETHEUS
+      location_name: Prometheus Engine
+      device_type: Server
+      latitude: "-6.9745596"
+      longitude: "110.4188093"
+- job_name: semarang_l2_noc
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.2.1
+    labels:
+      location_id: KANTOR_RJBT_L2
+      location_name: Lantai 2 NOC & Server Room
+      device_type: Core Switch
+      latitude: "-6.9825"
+      longitude: "110.4208"
+  - targets:
+    - 10.10.2.15
+    labels:
+      location_id: KANTOR_RJBT_L2
+      location_name: Lantai 2 NOC & Server Room
+      device_type: Access Point
+      latitude: "-6.9825"
+      longitude: "110.4208"
+  - targets:
+    - 10.10.2.50
+    labels:
+      location_id: KANTOR_RJBT_L2
+      location_name: Lantai 2 NOC & Server Room
+      device_type: CCTV Server
+      latitude: "-6.9825"
+      longitude: "110.4208"
+- job_name: semarang_l1_lobby
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.1.1
+    labels:
+      location_id: KANTOR_RJBT_L1
+      location_name: Lantai 1 Lobby & Gate
+      device_type: Gateway Router
+      latitude: "-6.9830"
+      longitude: "110.4215"
+  - targets:
+    - 10.10.1.20
+    labels:
+      location_id: KANTOR_RJBT_L1
+      location_name: Lantai 1 Lobby & Gate
+      device_type: Lobby WiFi AP
+      latitude: "-6.9830"
+      longitude: "110.4215"
+- job_name: ft_tegal
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.20.1
+    labels:
+      location_id: FT_TEGAL
+      location_name: Fuel Terminal Tegal
+      device_type: Router
+      latitude: "-6.8671"
+      longitude: "109.1378"
+  - targets:
+    - 10.10.20.2
+    labels:
+      location_id: FT_TEGAL
+      location_name: Fuel Terminal Tegal
+      device_type: WiFi AP
+      latitude: "-6.8671"
+      longitude: "109.1378"
+  - targets:
+    - 127.0.0.1:5000
+    labels:
+      location_id: FT_TEGAL
+      location_name: Fuel Terminal Tegal
+      device_type: Server
+      latitude: "-6.8671"
+      longitude: "109.1378"
+- job_name: ft_boyolali
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.3.1
+    labels:
+      location_id: FT_BOYOLALI
+      location_name: Fuel Terminal Boyolali
+      device_type: Router
+      latitude: "-7.5302"
+      longitude: "110.5950"
+  - targets:
+    - 10.10.3.10
+    labels:
+      location_id: FT_BOYOLALI
+      location_name: Fuel Terminal Boyolali
+      device_type: Access Point
+      latitude: "-7.5302"
+      longitude: "110.5950"
+- job_name: ft_rewulu
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.4.1
+    labels:
+      location_id: FT_REWULU
+      location_name: Fuel Terminal Rewulu / Bantul
+      device_type: Router
+      latitude: "-7.8012"
+      longitude: "110.2834"
+- job_name: ft_lomanis
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.5.1
+    labels:
+      location_id: FT_LOMANIS
+      location_name: Fuel Terminal Lomanis / Cilacap
+      device_type: Router
+      latitude: "-7.7123"
+      longitude: "109.0089"
+- job_name: ft_maos
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.6.1
+    labels:
+      location_id: FT_MAOS
+      location_name: Fuel Terminal Maos
+      device_type: Router
+      latitude: "-7.6180"
+      longitude: "109.1411"
+- job_name: ft_rembang
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.7.1
+    labels:
+      location_id: FT_REMBANG
+      location_name: Fuel Terminal Rembang
+      device_type: Router
+      latitude: "-6.7088"
+      longitude: "111.3415"
+- job_name: it_semarang
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.8.1
+    labels:
+      location_id: IT_SEMARANG
+      location_name: Integrated Terminal Semarang / Pengapon
+      device_type: Router
+      latitude: "-6.9666"
+      longitude: "110.4350"
+  - targets:
+    - 10.10.8.15
+    labels:
+      location_id: IT_SEMARANG
+      location_name: Integrated Terminal Semarang / Pengapon
+      device_type: CCTV Camera
+      latitude: "-6.9666"
+      longitude: "110.4350"
+- job_name: dppu_yia
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.9.1
+    labels:
+      location_id: DPPU_YIA
+      location_name: DPPU Yogyakarta International Airport
+      device_type: Router
+      latitude: "-7.9002"
+      longitude: "110.0573"
+- job_name: dppu_adi_soemarmo
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - 10.10.10.1
+    labels:
+      location_id: DPPU_ADI_SOEMARMO
+      location_name: DPPU Adi Soemarmo Solo
+      device_type: Router
+      latitude: "-7.5144"
+      longitude: "110.7561"

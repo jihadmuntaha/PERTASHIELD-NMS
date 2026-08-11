@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}Live Monitoring{% endblock %}
+
+{% block page_title %}<i class="fa-solid fa-desktop text-primary me-2"></i> Live Network Status & Incident Logs{% endblock %}
+
+{% block content %}
+<!-- Realtime Infrastructure Status Table Card -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="noc-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-list-check text-primary"></i> Realtime Infrastructure Device Status
+                    </h6>
+                    <small class="card-sub-text">Pemantauan live seluruh IP target dari prometheus.yml (Auto-update 15 detik)</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="text" id="search-input" class="search-input form-control-sm" placeholder="Cari IP, Job, atau Lokasi...">
+                    <select id="status-filter" class="search-input form-control-sm">
+                        <option value="ALL">Semua Status</option>
+                        <option value="UP">Hanya UP (Online)</option>
+                        <option value="DOWN">Hanya DOWN (Offline)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Status Table Container -->
+            <div class="table-responsive rounded-3 border" style="max-height: 440px; overflow-y: auto;">
+                <table class="table noc-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Target IP / Host</th>
+                            <th>Job / Group Name</th>
+                            <th>Location / Regional</th>
+                            <th class="text-center">Status</th>
+                            <th>Last Checked</th>
+                        </tr>
+                    </thead>
+                    <tbody id="device-table-body">
+                        <tr>
+                            <td colspan="5" class="text-center py-4 card-sub-text">
+                                <i class="fa-solid fa-spinner fa-spin me-2"></i> Memuat status perangkat dari server...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Incident History Logs Table Card -->
+<div class="row">
+    <div class="col-12">
+        <div class="noc-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-danger fs-5"></i> Riwayat Gangguan Jaringan (Incident Logs)
+                    </h6>
+                    <small class="card-sub-text">Lacak rekaman waktu trouble, pemulihan, & durasi terputus</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="text" id="incident-search-input" class="search-input form-control-sm" placeholder="Cari ID Insiden / IP...">
+                    <select id="incident-status-filter" class="search-input form-control-sm">
+                        <option value="ALL">Semua Status Log</option>
+                        <option value="ONGOING">Masih Terputus (ONGOING)</option>
+                        <option value="RESOLVED">Sudah Pulih (RESOLVED)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Incident Table Container -->
+            <div class="table-responsive rounded-3 border" style="max-height: 440px; overflow-y: auto;">
+                <table class="table noc-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID Insiden</th>
+                            <th>Perangkat / IP</th>
+                            <th>Lokasi</th>
+                            <th>Mulai Trouble</th>
+                            <th>Waktu Pulih</th>
+                            <th>Lama Downtime</th>
+                            <th class="text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incident-table-body">
+                        <tr>
+                            <td colspan="7" class="text-center py-4 card-sub-text">
+                                <i class="fa-solid fa-spinner fa-spin me-2"></i> Memuat riwayat insiden...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let rawDevicesData = [];
+    let rawIncidentsData = [];
+
+    function fetchStatusData() {
+        $.ajax({
+            url: '/api/status',
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                if (res.status === 'success') {
+                    rawDevicesData = res.devices;
+                    renderDeviceTable();
+                }
+            }
+        });
+    }
+
+    function fetchIncidentData() {
+        $.ajax({
+            url: '/api/incidents',
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                if (res.status === 'success') {
+                    rawIncidentsData = res.incidents;
+                    renderIncidentTable();
+                }
+            }
+        });
+    }
+
+    function renderDeviceTable() {
+        const search = $('#search-input').val().toLowerCase().trim();
+        const filter = $('#status-filter').val();
+
+        const filtered = rawDevicesData.filter(dev => {
+            const matchSearch = dev.ip_address.toLowerCase().includes(search) ||
+                                dev.job_name.toLowerCase().includes(search) ||
+                                dev.location.toLowerCase().includes(search);
+            const matchStatus = (filter === 'ALL') || (dev.status === filter);
+            return matchSearch && matchStatus;
+        });
+
+        const tbody = $('#device-table-body');
+        tbody.empty();
+
+        if (filtered.length === 0) {
+            tbody.append(`
+                <tr>
+                    <td colspan="5" class="text-center py-4 card-sub-text">
+                        <i class="fa-solid fa-folder-open me-2 fs-4 d-block mb-2 text-primary"></i>
+                        Tidak ada perangkat yang sesuai dengan kriteria pencarian.
+                    </td>
+                </tr>
+            `);
+            return;
+        }
+
+        filtered.forEach(dev => {
+            const isUp = (dev.status === 'UP');
+            const badgeClass = isUp ? 'badge-up' : 'badge-down';
+            const iconClass = isUp ? 'fa-circle-check' : 'fa-circle-xmark';
+
+            tbody.append(`
+                <tr>
+                    <td class="code-font fw-bold card-title-text">
+                        <i class="fa-solid fa-wifi me-2 text-primary"></i>${dev.ip_address}
+                    </td>
+                    <td>
+                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-30 code-font" style="font-size: 0.75rem;">
+                            ${dev.job_name}
+                        </span>
+                    </td>
+                    <td class="fw-medium card-title-text">${dev.location}</td>
+                    <td class="text-center">
+                        <span class="status-badge ${badgeClass}">
+                            <i class="fa-solid ${iconClass}"></i> ${dev.status}
+                        </span>
+                    </td>
+                    <td class="code-font small card-sub-text fw-semibold">${dev.last_checked}</td>
+                </tr>
+            `);
+        });
+    }
+
+    function renderIncidentTable() {
+        const search = $('#incident-search-input').val().toLowerCase().trim();
+        const filter = $('#incident-status-filter').val();
+
+        const filtered = rawIncidentsData.filter(inc => {
+            const matchSearch = inc.id.toLowerCase().includes(search) ||
+                                inc.ip_address.toLowerCase().includes(search) ||
+                                inc.location.toLowerCase().includes(search) ||
+                                inc.job_name.toLowerCase().includes(search);
+            const matchStatus = (filter === 'ALL') || (inc.status === filter);
+            return matchSearch && matchStatus;
+        });
+
+        const tbody = $('#incident-table-body');
+        tbody.empty();
+
+        if (filtered.length === 0) {
+            tbody.append(`
+                <tr>
+                    <td colspan="7" class="text-center py-4 card-sub-text">
+                        <i class="fa-solid fa-clock me-2 fs-4 d-block mb-2 text-primary"></i>
+                        Belum ada log insiden yang sesuai kriteria.
+                    </td>
+                </tr>
+            `);
+            return;
+        }
+
+        filtered.forEach(inc => {
+            const isOngoing = (inc.status === 'ONGOING');
+            const badgeClass = isOngoing ? 'badge-ongoing' : 'badge-resolved';
+            const statusText = isOngoing ? 'TERPUTUS' : 'PULIH';
+            const iconClass = isOngoing ? 'fa-triangle-exclamation' : 'fa-circle-check';
+            const endTimeDisplay = inc.end_time ? inc.end_time : '<span class="text-danger fw-bold code-font">Masih Down</span>';
+
+            tbody.append(`
+                <tr>
+                    <td class="code-font small text-primary fw-bold">${inc.id}</td>
+                    <td class="code-font fw-bold card-title-text">
+                        <i class="fa-solid fa-wifi me-1 card-sub-text"></i>${inc.ip_address}
+                    </td>
+                    <td class="card-title-text small fw-medium">${inc.location}</td>
+                    <td class="code-font small card-sub-text fw-semibold">${inc.start_time}</td>
+                    <td class="code-font small card-sub-text fw-semibold">${endTimeDisplay}</td>
+                    <td class="code-font small fw-bold ${isOngoing ? 'text-danger' : 'card-title-text'}">${inc.duration_str}</td>
+                    <td class="text-center">
+                        <span class="status-badge ${badgeClass}" style="font-size: 0.75rem;">
+                            <i class="fa-solid ${iconClass}"></i> ${statusText}
+                        </span>
+                    </td>
+                </tr>
+            `);
+        });
+    }
+
+    $('#search-input').on('keyup input', renderDeviceTable);
+    $('#status-filter').on('change', renderDeviceTable);
+    $('#incident-search-input').on('keyup input', renderIncidentTable);
+    $('#incident-status-filter').on('change', renderIncidentTable);
+
+    fetchStatusData();
+    fetchIncidentData();
+
+    setInterval(fetchStatusData, 15000);
+    setInterval(fetchIncidentData, 15000);
+</script>
+{% endblock %}

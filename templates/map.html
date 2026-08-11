@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}GIS Location Monitoring{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet.js CSS 1.9.4 -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- Location-Centric Custom Radar & Badge CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+{% endblock %}
+
+{% block page_title %}
+<i class="fa-solid fa-map-location-dot text-primary me-2"></i> GIS Location-Centric Monitoring
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3 px-4">
+    <!-- Top Summary & Control Bar -->
+    <div class="row g-3 mb-3 align-items-center">
+        <!-- Location Stats Cards -->
+        <div class="col-12 col-md-8">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <div class="noc-card px-3 py-2 d-flex align-items-center gap-2">
+                    <span class="pulse-dot bg-success"></span>
+                    <span class="small fw-bold text-muted">All Healthy:</span>
+                    <span id="map-stat-all-up" class="fw-bold text-success fs-6">0</span>
+                </div>
+                <div class="noc-card px-3 py-2 d-flex align-items-center gap-2">
+                    <span class="pulse-dot bg-warning"></span>
+                    <span class="small fw-bold text-muted">Partial Down:</span>
+                    <span id="map-stat-partial" class="fw-bold text-warning fs-6">0</span>
+                </div>
+                <div class="noc-card px-3 py-2 d-flex align-items-center gap-2">
+                    <span class="pulse-dot bg-danger"></span>
+                    <span class="small fw-bold text-muted">Total Down:</span>
+                    <span id="map-stat-total-down" class="fw-bold text-danger fs-6">0</span>
+                </div>
+                <div class="noc-card px-3 py-2 d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-location-dot text-primary"></i>
+                    <span class="small fw-bold text-muted">Total Locations:</span>
+                    <span id="map-stat-total-loc" class="fw-bold text-primary fs-6">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter & Actions -->
+        <div class="col-12 col-md-4 text-md-end">
+            <div class="d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
+                <select id="map-filter-status" class="form-select search-input small py-1 px-3" style="width: auto;">
+                    <option value="ALL">Semua Status Lokasi</option>
+                    <option value="ALL_UP">ALL_UP (Healthy)</option>
+                    <option value="PARTIAL_DOWN">PARTIAL_DOWN (Warning)</option>
+                    <option value="TOTAL_DOWN">TOTAL_DOWN (Critical)</option>
+                </select>
+                <button id="btn-simulate-partial" class="btn btn-sm btn-warning text-dark px-3 py-1-5 rounded-pill fw-semibold" title="Simulasi kondisi Partial Down pada Lantai 2 NOC Room">
+                    <i class="fa-solid fa-bolt me-1"></i> Tes Partial Down
+                </button>
+                <button id="btn-reset-simulation" class="btn btn-sm btn-outline-secondary px-2 py-1-5 rounded-pill fw-semibold" title="Reset status ke real-time Prometheus">
+                    <i class="fa-solid fa-rotate-left me-1"></i> Reset
+                </button>
+                <button id="btn-refresh-map" class="btn btn-sm btn-pertamina-blue px-3 py-1-5 rounded-pill fw-semibold">
+                    <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh Map
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GIS Interactive Map Container -->
+    <div class="row">
+        <div class="col-12">
+            <div class="noc-card p-2 position-relative">
+                <div id="gis-map" style="height: 75vh; width: 100%; border-radius: 12px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detail Perangkat Lokasi (#deviceDetailModal) -->
+<div class="modal fade" id="deviceDetailModal" tabindex="-1" aria-labelledby="deviceDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content noc-card border-0">
+            <!-- Modal Header -->
+            <div class="modal-header border-bottom border-secondary border-opacity-20 px-4 py-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="p-2 bg-primary bg-opacity-10 text-primary rounded-3">
+                        <i class="fa-solid fa-location-dot fs-4"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title card-title-text fw-bold mb-0" id="modalLocationName">Depo Tegal Area</h5>
+                        <small class="card-sub-text code-font" id="modalLocationId">ID: site_tegal</small>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span id="modalOverallBadge" class="badge-overall badge-all-up">
+                        <i class="fa-solid fa-circle-check"></i> ALL_UP
+                    </span>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+
+            <!-- Modal Body: Interactive Device Table -->
+            <div class="modal-body p-4">
+                <!-- Location Meta Information Bar -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between p-3 rounded-3 mb-3 bg-body-tertiary border">
+                    <div class="d-flex align-items-center gap-3">
+                        <small class="card-sub-text fw-semibold">
+                            <i class="fa-solid fa-map-pin me-1 text-danger"></i>Koordinat: 
+                            <span id="modalCoords" class="code-font text-primary">-6.8671, 109.1378</span>
+                        </small>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 small code-font fw-bold">
+                        <span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>UP: <span id="modalUpCount">0</span></span>
+                        <span class="text-danger"><i class="fa-solid fa-circle-xmark me-1"></i>DOWN: <span id="modalDownCount">0</span></span>
+                        <span class="text-primary"><i class="fa-solid fa-server me-1"></i>Total: <span id="modalTotalDevices">0</span></span>
+                    </div>
+                </div>
+
+                <!-- Table Container -->
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-hover align-middle mb-0 noc-table">
+                        <thead class="table-dark">
+                            <tr class="code-font text-uppercase small">
+                                <th scope="col"><i class="fa-solid fa-cubes me-1"></i>Device Type</th>
+                                <th scope="col"><i class="fa-solid fa-network-wired me-1"></i>IP Address</th>
+                                <th scope="col" class="text-center"><i class="fa-solid fa-heart-pulse me-1"></i>Status</th>
+                                <th scope="col"><i class="fa-solid fa-clock me-1"></i>Last Checked</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalDeviceTableBody">
+                            <!-- Populated dynamically via JS -->
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">
+                                    <i class="fa-solid fa-spinner fa-spin me-2"></i> Memuat daftar perangkat...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer border-top border-secondary border-opacity-20 px-4 py-3 justify-content-between">
+                <small class="card-sub-text code-font">Status dihitung secara real-time via Prometheus engine.</small>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-secondary px-4 fw-semibold" data-bs-dismiss="modal">
+                        Tutup
+                    </button>
+                    <button type="button" id="btnModalRefresh" class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate"></i> Refresh Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet.js 1.9.4 Script -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Location-Centric GIS Map Manager Script -->
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

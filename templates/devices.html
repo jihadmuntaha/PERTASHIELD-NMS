@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}Device Management{% endblock %}
+
+{% block page_title %}<i class="fa-solid fa-sliders text-primary me-2"></i> Device Management & Target Importer{%
+endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <!-- Target Excel/CSV Upload Form -->
+    <div class="col-12 col-lg-5">
+        <div class="noc-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="card-title-text fs-6 mb-0 d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-file-excel text-success fs-5"></i> Import Target List (.xlsx / .csv)
+                </h6>
+                <!-- Download Standard Excel Template Button -->
+                <a href="/download-template" class="btn btn-sm btn-outline-success fw-bold rounded-pill">
+                    <i class="fa-solid fa-download me-1"></i> Template Excel
+                </a>
+            </div>
+
+            <p class="card-sub-text small mb-3">
+                Unggah file Excel/CSV berisi daftar IP Address perangkat jaringan untuk memperbarui konfigurasi
+                `prometheus.yml` secara otomatis.
+            </p>
+
+            <form id="upload-form" enctype="multipart/form-data">
+                <input type="file" id="file-input" name="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="d-none">
+
+                <div id="drop-zone" class="drop-zone mb-3 text-center p-4">
+                    <i class="fa-solid fa-cloud-arrow-up fs-2 mb-2" style="color: var(--pertamina-blue);"></i>
+                    <div class="small fw-bold card-title-text mb-1">Seret & Lepas file di sini</div>
+                    <div class="small card-sub-text mb-2" style="font-size: 0.75rem;">atau klik tombol di bawah untuk memilih file (.xlsx, .csv)</div>
+                    <button type="button" id="btn-browse-file" class="btn btn-sm btn-outline-primary px-3 py-1-5 rounded-pill mt-1 fw-semibold">
+                        <i class="fa-solid fa-folder-open me-1"></i> Pilih File dari Komputer
+                    </button>
+                </div>
+
+                <div id="selected-file-name" class="p-3 mb-3 rounded-3 border bg-body-tertiary d-none">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2 overflow-hidden me-2">
+                            <i id="file-icon" class="fa-solid fa-file-excel fs-4 text-success flex-shrink-0"></i>
+                            <div class="text-truncate">
+                                <div id="file-label" class="fw-bold code-font text-primary text-truncate" style="font-size: 0.85rem;"></div>
+                                <div id="file-size-info" class="card-sub-text small" style="font-size: 0.75rem;"></div>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-remove-file" class="btn btn-sm btn-outline-danger border-0 flex-shrink-0" title="Hapus / Pilih Ulang">
+                            <i class="fa-solid fa-xmark fs-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-upload" class="btn btn-pertamina-blue w-100 py-2 d-flex align-items-center justify-content-center gap-2" style="background: linear-gradient(135deg, #004380 0%, #005baa 100%); color: white; font-weight: 700; border: none; border-radius: 8px;">
+                    <i class="fa-solid fa-arrows-rotate"></i> Apply New Target List
+                </button>
+            </form>
+
+            <div id="upload-alert" class="alert small mt-3 mb-0 d-none" role="alert"></div>
+        </div>
+    </div>
+
+    <!-- Instructions & Standard Format Box -->
+    <div class="col-12 col-lg-7">
+        <div class="noc-card p-4 h-100">
+            <h6 class="card-title-text fs-6 mb-3 d-flex align-items-center gap-2">
+                <i class="fa-solid fa-circle-info text-primary fs-5"></i> Panduan Format File Target List
+            </h6>
+            <p class="card-sub-text small">
+                File Excel (`.xlsx`) atau CSV (`.csv`) harus memiliki header kolom sebagai berikut:
+            </p>
+            <div class="table-responsive rounded-3 border mb-3">
+                <table class="table table-sm noc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Header Kolom</th>
+                            <th>Status Kolom</th>
+                            <th>Deskripsi / Contoh</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="code-font fw-bold text-primary">IP_ADDRESS</td>
+                            <td><span class="badge bg-danger">Wajib</span></td>
+                            <td class="small card-sub-text">IP Address atau Hostname (contoh: <code>10.10.20.1</code>)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="code-font fw-bold text-primary">JOB_NAME</td>
+                            <td><span class="badge bg-secondary">Opsional</span></td>
+                            <td class="small card-sub-text">Grup/Job Name (contoh: <code>pertamina_wifi_hq</code>)</td>
+                        </tr>
+                        <tr>
+                            <td class="code-font fw-bold text-primary">LOCATION</td>
+                            <td><span class="badge bg-secondary">Opsional</span></td>
+                            <td class="small card-sub-text">Lokasi/Regional (contoh: <code>Lobby_Utama</code>)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex align-items-center justify-content-between p-3 rounded-3"
+                style="background: rgba(0, 91, 170, 0.08); border: 1px border-primary;">
+                <div class="small card-sub-text">
+                    <i class="fa-solid fa-lightbulb me-1 text-warning"></i> Gunakan tombol <strong>Template
+                        Excel</strong> di sebelah kiri untuk mengunduh format standar yang siap diisi.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Managed Target IPs Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="noc-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-server text-primary"></i> Daftar Perangkat Terkonfigurasi
+                        (`prometheus.yml`)
+                    </h6>
+                    <small class="card-sub-text">Daftar lengkap IP target yang sedang dipantau oleh Prometheus
+                        Engine</small>
+                </div>
+                <span id="target-count-badge" class="badge bg-primary px-3 py-2 code-font fs-6">0 Targets</span>
+            </div>
+
+            <div class="table-responsive rounded-3 border" style="max-height: 440px; overflow-y: auto;">
+                <table class="table noc-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Target IP / Host</th>
+                            <th>Job / Scrape Group</th>
+                            <th>Lokasi / Regional</th>
+                            <th class="text-center">Status Scrape</th>
+                        </tr>
+                    </thead>
+                    <tbody id="configured-devices-body">
+                        <tr>
+                            <td colspan="4" class="text-center py-4 card-sub-text">
+                                <i class="fa-solid fa-spinner fa-spin me-2"></i> Memuat konfigurasi perangkat...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const dropZone = $('#drop-zone');
+    const fileInput = $('#file-input');
+    const browseBtn = $('#btn-browse-file');
+    const removeBtn = $('#btn-remove-file');
+
+    $('#btn-browse-file, #drop-zone').on('click', function (e) {
+        if ($(e.target).closest('#btn-remove-file').length === 0) {
+            fileInput.trigger('click');
+        }
+    });
+
+    dropZone.on('dragover dragenter', function (e) {
+        e.preventDefault();
+        dropZone.addClass('dragover');
+    });
+
+    dropZone.on('dragleave drop', function (e) {
+        e.preventDefault();
+        dropZone.removeClass('dragover');
+    });
+
+    dropZone.on('drop', function (e) {
+        e.preventDefault();
+        dropZone.removeClass('dragover');
+        const files = e.originalEvent.dataTransfer.files;
+        if (files.length > 0) {
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(files[0]);
+                fileInput[0].files = dt.files;
+            } catch (err) {
+                fileInput[0].files = files;
+            }
+            handleFileSelected(files[0]);
+        }
+    });
+
+    fileInput.on('change', function () {
+        if (this.files.length > 0) {
+            handleFileSelected(this.files[0]);
+        }
+    });
+
+    removeBtn.on('click', function (e) {
+        e.stopPropagation();
+        fileInput.val('');
+        $('#selected-file-name').addClass('d-none');
+        $('#file-label').text('');
+        $('#file-size-info').text('');
+    });
+
+    function handleFileSelected(file) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        const icon = $('#file-icon');
+        icon.removeClass('fa-file-excel fa-file-csv fa-file-lines text-success text-info text-primary');
+        
+        if (ext === 'csv') {
+            icon.addClass('fa-file-csv text-info');
+        } else {
+            icon.addClass('fa-file-excel text-success');
+        }
+
+        const sizeKB = (file.size / 1024).toFixed(1);
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+        const sizeStr = file.size > 1048576 ? `${sizeMB} MB` : `${sizeKB} KB`;
+
+        $('#file-label').text(file.name);
+        $('#file-size-info').text(`${ext.toUpperCase()} File • ${sizeStr}`);
+        $('#selected-file-name').removeClass('d-none');
+    }
+
+    $('#upload-form').on('submit', function (e) {
+        e.preventDefault();
+        const files = fileInput[0].files;
+        if (files.length === 0) {
+            showAlert('danger', 'Silakan pilih file Excel (.xlsx) atau CSV terlebih dahulu.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', files[0]);
+
+        $('#btn-upload').prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-1"></i> Processing...');
+
+        $.ajax({
+            url: '/upload',
+            type: 'POST',
+            data: formData,
+            contentType: false,
+            processData: false,
+            success: function (res) {
+                $('#btn-upload').prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate me-1"></i> Apply New Target List');
+                if (res.status === 'success') {
+                    showAlert('success', res.message);
+                    fetchConfiguredDevices();
+                } else {
+                    showAlert('danger', res.message);
+                }
+            },
+            error: function (xhr) {
+                $('#btn-upload').prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate me-1"></i> Apply New Target List');
+                let errMsg = 'Gagal mengunggah file.';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errMsg = xhr.responseJSON.message;
+                }
+                showAlert('danger', errMsg);
+            }
+        });
+    });
+
+    function showAlert(type, message) {
+        const alertBox = $('#upload-alert');
+        alertBox.removeClass('d-none alert-success alert-danger')
+            .addClass('alert-' + type)
+            .html(message);
+    }
+
+    function fetchConfiguredDevices() {
+        $.ajax({
+            url: '/api/status',
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                if (res.status === 'success' && res.devices) {
+                    $('#target-count-badge').text(res.devices.length + ' Targets');
+                    const tbody = $('#configured-devices-body');
+                    tbody.empty();
+
+                    if (res.devices.length === 0) {
+                        tbody.append(`
+                            <tr>
+                                <td colspan="4" class="text-center py-4 card-sub-text">
+                                    Belum ada target terkonfigurasi.
+                                </td>
+                            </tr>
+                        `);
+                        return;
+                    }
+
+                    res.devices.forEach(dev => {
+                        const isUp = (dev.status === 'UP');
+                        const badgeClass = isUp ? 'badge-up' : 'badge-down';
+                        const iconClass = isUp ? 'fa-circle-check' : 'fa-circle-xmark';
+
+                        tbody.append(`
+                            <tr>
+                                <td class="code-font fw-bold card-title-text">
+                                    <i class="fa-solid fa-wifi me-2 text-primary"></i>${dev.ip_address}
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-30 code-font" style="font-size: 0.75rem;">
+                                        ${dev.job_name}
+                                    </span>
+                                </td>
+                                <td class="fw-medium card-title-text">${dev.location}</td>
+                                <td class="text-center">
+                                    <span class="status-badge ${badgeClass}">
+                                        <i class="fa-solid ${iconClass}"></i> ${dev.status}
+                                    </span>
+                                </td>
+                            </tr>
+                        `);
+                    });
+                }
+            }
+        });
+    }
+
+    fetchConfiguredDevices();
+    setInterval(fetchConfiguredDevices, 15000);
+</script>
+{% endblock %}

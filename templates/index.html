@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pertamina Network Monitoring Center | Enterprise NOC</title>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js 4 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        :root {
+            --pertamina-blue: #005baa;
+            --pertamina-blue-dark: #003b73;
+            --pertamina-blue-light: #0284c7;
+            --pertamina-red: #ed1c24;
+            --pertamina-green: #10b981;
+        }
+
+        /* LIGHT THEME VARIABLES */
+        body.light-theme {
+            --bg-body: linear-gradient(135deg, #041226 0%, #002b54 35%, #004e92 70%, #005baa 100%);
+            --bg-card: rgba(255, 255, 255, 0.97);
+            --border-card: rgba(0, 91, 170, 0.2);
+            --text-title: #0f172a;
+            --text-muted: #475569;
+            --table-bg: #ffffff;
+            --table-hover: rgba(0, 91, 170, 0.08);
+            --table-text: #0f172a;
+            --table-border: #e2e8f0;
+            --input-bg: #ffffff;
+            --input-border: #cbd5e1;
+            --dropzone-bg: rgba(0, 91, 170, 0.04);
+            --chart-wrapper-bg: #ffffff;
+            --flaky-bg: #f8fafc;
+            --flaky-border: #e2e8f0;
+        }
+
+        /* DARK THEME VARIABLES */
+        body.dark-theme {
+            --bg-body: linear-gradient(135deg, #050a14 0%, #091122 50%, #0f172a 100%);
+            --bg-card: rgba(15, 23, 42, 0.92);
+            --border-card: rgba(0, 91, 170, 0.35);
+            --text-title: #f8fafc;
+            --text-muted: #cbd5e1;
+            --table-bg: #0f172a;
+            --table-hover: rgba(0, 91, 170, 0.25);
+            --table-text: #f8fafc;
+            --table-border: rgba(51, 65, 85, 0.6);
+            --input-bg: #0b1426;
+            --input-border: rgba(0, 91, 170, 0.4);
+            --dropzone-bg: rgba(0, 91, 170, 0.1);
+            --chart-wrapper-bg: #0b1426;
+            --flaky-bg: #0b1426;
+            --flaky-border: rgba(51, 65, 85, 0.6);
+        }
+
+        body {
+            background: var(--bg-body);
+            background-attachment: fixed;
+            color: var(--text-title);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* NOC Cards */
+        .noc-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 14px;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.4);
+            transition: all 0.25s ease-in-out;
+            color: var(--text-title);
+        }
+
+        .noc-card:hover {
+            border-color: var(--pertamina-blue);
+            box-shadow: 0 14px 40px -5px rgba(0, 91, 170, 0.45);
+        }
+
+        /* Header Bar */
+        .noc-header {
+            background: linear-gradient(90deg, #001f3f 0%, #004380 40%, #005baa 75%, #0284c7 100%);
+            border-bottom: 4px solid var(--pertamina-red);
+            box-shadow: 0 6px 30px rgba(0, 0, 0, 0.4);
+            padding: 0.9rem 1.75rem;
+        }
+
+        .pertamina-brand-title {
+            font-size: 1.25rem;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            color: #ffffff;
+            line-height: 1.1;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .pertamina-brand-sub {
+            font-size: 0.75rem;
+            letter-spacing: 1.2px;
+            color: #7dd3fc;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .brand-divider {
+            width: 3px;
+            height: 38px;
+            background: linear-gradient(180deg, var(--pertamina-red) 0%, #ffffff 100%);
+            border-radius: 3px;
+        }
+
+        .card-title-text {
+            color: var(--text-title);
+            font-weight: 800;
+        }
+
+        .card-sub-text {
+            color: var(--text-muted);
+        }
+
+        /* Summary Metric Cards */
+        .metric-card-total {
+            border-top: 5px solid var(--pertamina-blue) !important;
+        }
+
+        .metric-card-online {
+            border-top: 5px solid var(--pertamina-green) !important;
+        }
+
+        .metric-card-offline {
+            border-top: 5px solid var(--pertamina-red) !important;
+        }
+
+        .metric-value {
+            font-size: 2.35rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.825rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-up {
+            background-color: #d1fae5;
+            color: #047857;
+            border: 1px solid #6ee7b7;
+        }
+
+        .badge-down {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            animation: pulse-red-badge 2s infinite;
+        }
+
+        .badge-ongoing {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            animation: pulse-red-badge 2s infinite;
+        }
+
+        .badge-resolved {
+            background-color: #d1fae5;
+            color: #047857;
+            border: 1px solid #6ee7b7;
+        }
+
+        @keyframes pulse-red-badge {
+            0% {
+                box-shadow: 0 0 0 0 rgba(237, 28, 36, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 8px rgba(237, 28, 36, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(237, 28, 36, 0);
+            }
+        }
+
+        .pulse-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .pulse-dot-green {
+            background-color: #34d399;
+            box-shadow: 0 0 10px #34d399;
+        }
+
+        .pulse-dot-red {
+            background-color: #f87171;
+            box-shadow: 0 0 10px #f87171;
+        }
+
+        /* Drag & Drop Upload Zone */
+        .drop-zone {
+            border: 2px dashed var(--pertamina-blue);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            background-color: var(--dropzone-bg);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-title);
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--pertamina-blue-light);
+            background-color: rgba(0, 91, 170, 0.15);
+        }
+
+        /* Table Styling */
+        .noc-table {
+            color: var(--table-text);
+            vertical-align: middle;
+            margin-bottom: 0;
+        }
+
+        .noc-table th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: var(--pertamina-blue);
+            color: #ffffff;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid #003b73;
+            padding: 12px 16px;
+            font-weight: 700;
+        }
+
+        .noc-table td {
+            border-bottom: 1px solid var(--table-border);
+            background-color: var(--table-bg);
+            padding: 12px 16px;
+            font-size: 0.9rem;
+            color: var(--table-text);
+        }
+
+        .noc-table tbody tr:hover td {
+            background-color: var(--table-hover);
+        }
+
+        .search-input {
+            background-color: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text-title);
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+        }
+
+        .search-input:focus {
+            background-color: var(--input-bg);
+            border-color: var(--pertamina-blue);
+            color: var(--text-title);
+            box-shadow: 0 0 0 3px rgba(0, 91, 170, 0.2);
+        }
+
+        /* Flaky List Items */
+        .flaky-item {
+            background-color: var(--flaky-bg);
+            border: 1px solid var(--flaky-border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            transition: all 0.2s ease;
+        }
+
+        .flaky-item:hover {
+            border-color: var(--pertamina-blue);
+            background-color: rgba(0, 91, 170, 0.12);
+        }
+
+        /* Buttons & Controls */
+        .btn-pertamina-blue {
+            background: linear-gradient(135deg, #004380 0%, #005baa 100%);
+            border: none;
+            color: #ffffff;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(0, 91, 170, 0.35);
+            transition: all 0.2s ease;
+        }
+
+        .btn-pertamina-blue:hover {
+            background: linear-gradient(135deg, #005baa 0%, #0284c7 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(2, 132, 199, 0.45);
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            border-radius: 20px;
+            padding: 5px 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .theme-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--pertamina-blue);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--pertamina-blue-dark);
+        }
+    </style>
+</head>
+
+<body class="light-theme">
+
+    <!-- Header Section with Official Pertamina Logo, Clock & Theme Toggle -->
+    <header class="noc-header sticky-top mb-4">
+        <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <!-- Pojok Kiri Atas: Official Pertamina Logo & Title -->
+            <div class="d-flex align-items-center gap-3">
+                <!-- Pertamina Official 3-Color Vector Logo Emblem -->
+                <div class="d-flex align-items-center justify-content-center p-2 bg-white rounded-3 shadow-sm me-1">
+                    <svg width="48" height="40" viewBox="0 0 500 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Top Red Ribbon -->
+                        <path
+                            d="M 260 40 H 465 C 475 40 480 45 475 55 L 415 155 C 405 165 390 165 375 165 H 330 C 290 165 270 140 255 95 L 245 60 C 240 45 250 40 260 40 Z"
+                            fill="#ED1C24" />
+                        <!-- Blue Left Ribbon -->
+                        <path
+                            d="M 35 365 L 160 365 C 195 365 215 345 230 310 L 295 165 H 175 C 135 165 115 190 100 225 L 35 365 Z"
+                            fill="#008AD8" />
+                        <!-- Green Bottom-Right Ribbon -->
+                        <path
+                            d="M 260 185 H 465 L 405 295 C 390 325 370 335 335 335 H 265 C 255 335 250 325 255 310 L 290 235 C 295 220 285 185 260 185 Z"
+                            fill="#82C341" />
+                    </svg>
+                </div>
+
+                <div class="brand-divider"></div>
+
+                <div>
+                    <div class="pertamina-brand-title">🛡️ PERTASHIELD-NMS</div>
+                    <div class="pertamina-brand-sub">REGIONAL JBT</div>
+                </div>
+            </div>
+
+            <!-- System Health Badges, Realtime Clock & Dark/Light Theme Switcher -->
+            <div class="d-flex align-items-center gap-3">
+                <!-- Prometheus Engine Live Health Badge -->
+                <div
+                    class="d-flex align-items-center gap-2 px-3 py-1 bg-black bg-opacity-30 rounded-pill border border-white border-opacity-20 text-white">
+                    <span id="prom-indicator" class="pulse-dot pulse-dot-green"></span>
+                    <span class="small fw-bold">Prometheus: <span id="prom-status-text"
+                            class="text-success">CHECKING...</span></span>
+                </div>
+
+                <!-- Telegram Bot Live Health Badge -->
+                <div
+                    class="d-flex align-items-center gap-2 px-3 py-1 bg-black bg-opacity-30 rounded-pill border border-white border-opacity-20 text-white">
+                    <span id="telegram-indicator" class="pulse-dot pulse-dot-green"></span>
+                    <span class="small fw-bold">Telegram Bot: <span id="telegram-status-text"
+                            class="text-success">CHECKING...</span></span>
+                </div>
+
+                <!-- Theme Toggle Button -->
+                <button id="theme-toggle" class="theme-toggle-btn">
+                    <i id="theme-icon" class="fa-solid fa-moon text-warning"></i>
+                    <span id="theme-text">Mode Gelap</span>
+                </button>
+
+                <!-- Clock -->
+                <div class="text-end text-white ms-2">
+                    <div id="clock-time" class="code-font fw-bold text-warning fs-5 mb-0"
+                        style="text-shadow: 0 2px 4px rgba(0,0,0,0.4);">--:--:--</div>
+                    <div id="clock-date" class="small text-white-50" style="font-size: 0.75rem;">-- --- ----</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="container-fluid px-4 pb-5">
+
+        <!-- Top Metrics Summary Cards -->
+        <div class="row g-3 mb-4">
+            <!-- Total Devices -->
+            <div class="col-12 col-md-4">
+                <div class="noc-card metric-card-total p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="card-sub-text small fw-bold text-uppercase tracking-wider">Total Infrastructure
+                            Devices</div>
+                        <div id="stat-total" class="metric-value mt-2 code-font" style="color: var(--pertamina-blue);">0
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-3 fs-3"
+                        style="background: rgba(0, 91, 170, 0.12); color: var(--pertamina-blue);">
+                        <i class="fa-solid fa-network-wired"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Devices Online -->
+            <div class="col-12 col-md-4">
+                <div class="noc-card metric-card-online p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="card-sub-text small fw-bold text-uppercase tracking-wider">Devices Online (UP)</div>
+                        <div id="stat-online" class="metric-value mt-2 code-font" style="color: #059669;">0</div>
+                    </div>
+                    <div class="p-3 rounded-3 fs-3" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
+                        <i class="fa-solid fa-server"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Devices Offline -->
+            <div class="col-12 col-md-4">
+                <div class="noc-card metric-card-offline p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="card-sub-text small fw-bold text-uppercase tracking-wider">Devices Offline (DOWN)
+                        </div>
+                        <div id="stat-offline" class="metric-value mt-2 code-font" style="color: var(--pertamina-red);">
+                            0</div>
+                    </div>
+                    <div class="p-3 rounded-3 fs-3"
+                        style="background: rgba(237, 28, 36, 0.12); color: var(--pertamina-red);">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+        <!-- Real-time Uptime/Downtime Trend Graph -->
+        <div class="row g-4 mb-4">
+            <!-- Line Chart 1: Perangkat UP (Online) -->
+            <div class="col-12 col-lg-6">
+                <div class="noc-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-circle-check text-success fs-5"></i> Tren Perangkat UP (Online)
+                            </h6>
+                            <small class="card-sub-text">Jumlah target aktif merespons (Per detik)</small>
+                        </div>
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-30 code-font">UP ONLINE</span>
+                    </div>
+                    <div id="chart-wrapper-up" style="position: relative; height: 250px; width: 100%; background: var(--chart-wrapper-bg); border-radius: 10px; padding: 10px; transition: background 0.3s ease;">
+                        <canvas id="upTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Line Chart 2: Perangkat DOWN (Offline / Insiden) -->
+            <div class="col-12 col-lg-6">
+                <div class="noc-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-triangle-exclamation text-danger fs-5"></i> Tren Perangkat DOWN (Offline)
+                            </h6>
+                            <small class="card-sub-text">Lonjakan gangguan/terputus (Spike jika ada insiden)</small>
+                        </div>
+                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-30 code-font">DOWN OFFLINE</span>
+                    </div>
+                    <div id="chart-wrapper-down" style="position: relative; height: 250px; width: 100%; background: var(--chart-wrapper-bg); border-radius: 10px; padding: 10px; transition: background 0.3s ease;">
+                        <canvas id="downTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Target Import Section & Realtime Status Table Row -->
+        <div class="row g-4 mb-4">
+            <!-- Target Excel Upload Box -->
+            <div class="col-12 col-lg-4">
+                <div class="noc-card p-4 h-100">
+                    <h6 class="card-title-text fs-6 mb-3 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-file-excel text-success fs-5"></i> Import Target List (.xlsx / .csv)
+                    </h6>
+                    <p class="card-sub-text small mb-3">
+                        Unggah file Excel/CSV berisi daftar IP Address perangkat jaringan untuk memperbarui konfigurasi
+                        Prometheus secara dinamis.
+                    </p>
+
+                    <form id="upload-form" enctype="multipart/form-data">
+                        <input type="file" id="file-input" name="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="d-none">
+
+                        <div id="drop-zone" class="drop-zone mb-3 text-center p-4">
+                            <i class="fa-solid fa-cloud-arrow-up fs-2 mb-2" style="color: var(--pertamina-blue);"></i>
+                            <div class="small fw-bold card-title-text mb-1">Seret & Lepas file di sini</div>
+                            <div class="small card-sub-text mb-2" style="font-size: 0.75rem;">atau klik tombol di bawah untuk memilih file (.xlsx, .csv)</div>
+                            <button type="button" id="btn-browse-file" class="btn btn-sm btn-outline-primary px-3 py-1-5 rounded-pill mt-1 fw-semibold">
+                                <i class="fa-solid fa-folder-open me-1"></i> Pilih File dari Komputer
+                            </button>
+                        </div>
+
+                        <div id="selected-file-name" class="p-3 mb-3 rounded-3 border bg-body-tertiary d-none">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center gap-2 overflow-hidden me-2">
+                                    <i id="file-icon" class="fa-solid fa-file-excel fs-4 text-success flex-shrink-0"></i>
+                                    <div class="text-truncate">
+                                        <div id="file-label" class="fw-bold code-font text-primary text-truncate" style="font-size: 0.85rem;"></div>
+                                        <div id="file-size-info" class="card-sub-text small" style="font-size: 0.75rem;"></div>
+                                    </div>
+                                </div>
+                                <button type="button" id="btn-remove-file" class="btn btn-sm btn-outline-danger border-0 flex-shrink-0" title="Hapus / Pilih Ulang">
+                                    <i class="fa-solid fa-xmark fs-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-upload" class="btn btn-pertamina-blue w-100 py-2 d-flex align-items-center justify-content-center gap-2">
+                            <i class="fa-solid fa-arrows-rotate"></i> Apply New Target List
+                        </button>
+                    </form>
+
+                    <div id="upload-alert" class="alert small mt-3 mb-0 d-none" role="alert"></div>
+                </div>
+            </div>
+
+            <!-- Live Status Table -->
+            <div class="col-12 col-lg-8">
+                <div class="noc-card p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                        <div>
+                            <h6 class="card-title-text fs-6 mb-0 d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-list-check text-primary"></i> Realtime Infrastructure Status
+                            </h6>
+                            <small class="card-sub-text">Auto-refresh setiap 30 detik via Prometheus API</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="text" id="search-input" class="search-input form-control-sm"
+                                placeholder="Cari IP, Job, atau Lokasi...">
+                            <select id="status-filter" class="search-input form-control-sm">
+                                <option value="ALL">Semua Status</option>
+                                <option value="UP">Hanya UP</option>
+                                <option value="DOWN">Hanya DOWN</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Table Responsive -->
+                    <div class="table-responsive rounded-3 border" style="max-height: 420px; overflow-y: auto;">
+                        <table class="table noc-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Target IP / Host</th>
+                                    <th>Job / Group Name</th>
+                                    <th>Location / Regional</th>
+                                    <th class="text-center">Status</th>
+                                    <th>Last Checked</th>
+                                </tr>
+                            </thead>
+                            <tbody id="device-table-body">
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">
+                                        <i class="fa-solid fa-spinner fa-spin me-2"></i> Memuat status perangkat dari
+                                        server...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Error Wi-Fi/Devices Ranking & Incident History Log Row -->
+        <div class="row g-4">
+            <!-- Top 5 Flaky / Error Prone Devices Widget -->
+            <div class="col-12 col-lg-4">
+                <div class="noc-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="card-title-text fs-6 mb-0 d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-fire-flame-curved text-warning fs-5"></i> Top Wi-Fi / Devices Sering
+                            Error
+                        </h6>
+                        <span class="badge bg-warning bg-opacity-20 text-dark border border-warning"
+                            style="font-size: 0.7rem; font-weight: 700;">Analisis Trouble</span>
+                    </div>
+                    <p class="card-sub-text small mb-3">
+                        Peringkat perangkat/Wi-Fi dengan frekuensi kegagalan koneksi tertinggi & total akumulasi
+                        downtime.
+                    </p>
+
+                    <div id="flaky-devices-container" class="d-flex flex-column gap-2">
+                        <div class="text-center py-3 text-muted small">
+                            <i class="fa-solid fa-spinner fa-spin me-1"></i> Memuat data analisis trouble...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Incident History Logs Table -->
+            <div class="col-12 col-lg-8">
+                <div class="noc-card p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                        <div>
+                            <h6 class="card-title-text fs-6 mb-0 d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-danger fs-5"></i> Riwayat Gangguan Jaringan
+                                (Incident Logs)
+                            </h6>
+                            <small class="card-sub-text">Lacak rekaman waktu trouble, pemulihan, & durasi
+                                terputus</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="text" id="incident-search-input" class="search-input form-control-sm"
+                                placeholder="Cari ID Insiden / IP...">
+                            <select id="incident-status-filter" class="search-input form-control-sm">
+                                <option value="ALL">Semua Status Log</option>
+                                <option value="ONGOING">Masih Terputus (ONGOING)</option>
+                                <option value="RESOLVED">Sudah Pulih (RESOLVED)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Incident Table Responsive -->
+                    <div class="table-responsive rounded-3 border" style="max-height: 420px; overflow-y: auto;">
+                        <table class="table noc-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th>ID Insiden</th>
+                                    <th>Perangkat / IP</th>
+                                    <th>Lokasi</th>
+                                    <th>Mulai Trouble</th>
+                                    <th>Waktu Pulih</th>
+                                    <th>Lama Downtime</th>
+                                    <th class="text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="incident-table-body">
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        <i class="fa-solid fa-spinner fa-spin me-2"></i> Memuat riwayat insiden...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-3 text-white-50 small border-top border-white border-opacity-20 mt-auto">
+        Antigravity Pertamina Network Monitor &copy; 2026 PT Pertamina (Persero) Infrastructure Operations. Production
+        Release.
+    </footer>
+
+    <!-- jQuery & Bootstrap 5 Bundle JS -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/overview.js') }}"></script>
+
+    <script>
+        let rawDevicesData = [];
+        let rawIncidentsData = [];
+        let trendChart = null;
+
+        // Realtime Clock Handler
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
+            const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+            $('#clock-time').text(timeStr);
+            $('#clock-date').text(dateStr);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Theme Toggle Switcher Logic
+        function applyTheme(themeName) {
+            const isDark = (themeName === 'dark-theme');
+            $('body').removeClass('light-theme dark-theme').addClass(themeName);
+            localStorage.setItem('pertamina_theme', themeName);
+
+            if (isDark) {
+                $('#theme-icon').removeClass('fa-moon text-warning').addClass('fa-sun text-warning');
+                $('#theme-text').text('Mode Terang');
+            } else {
+                $('#theme-icon').removeClass('fa-sun text-warning').addClass('fa-moon text-warning');
+                $('#theme-text').text('Mode Gelap');
+            }
+
+            // Update Chart.js colors on theme switch
+            if (window.updateOverviewChartsTheme) {
+                window.updateOverviewChartsTheme();
+            }
+        }
+
+        $('#theme-toggle').on('click', function () {
+            const currentTheme = $('body').hasClass('dark-theme') ? 'light-theme' : 'dark-theme';
+            applyTheme(currentTheme);
+        });
+
+        // Load saved theme from localStorage
+        const savedTheme = localStorage.getItem('pertamina_theme') || 'light-theme';
+        applyTheme(savedTheme);
+
+        // Chart.js Initialization
+        function initChart() {
+            const ctx = document.getElementById('networkTrendChart').getContext('2d');
+            const isDark = $('body').hasClass('dark-theme');
+
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Perangkat UP (Online)',
+                            data: [],
+                            borderColor: '#059669',
+                            backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            pointHoverRadius: 7
+                        },
+                        {
+                            label: 'Perangkat DOWN (Offline)',
+                            data: [],
+                            borderColor: '#ed1c24',
+                            backgroundColor: 'rgba(237, 28, 36, 0.18)',
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            pointHoverRadius: 7
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 400 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: isDark ? '#0b1426' : '#002b54',
+                            titleColor: '#ffffff',
+                            bodyColor: '#e2e8f0',
+                            borderColor: '#005baa',
+                            borderWidth: 1.5,
+                            titleFont: { family: 'JetBrains Mono', size: 12 },
+                            bodyFont: { family: 'Inter', size: 12 }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 91, 170, 0.1)' },
+                            ticks: { color: isDark ? '#94a3b8' : '#475569', font: { family: 'JetBrains Mono', size: 10, weight: 'bold' } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0, color: isDark ? '#94a3b8' : '#475569', font: { family: 'JetBrains Mono', size: 11, weight: 'bold' } },
+                            grid: { color: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 91, 170, 0.15)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // AJAX Fetch Initial Chart History
+        function fetchChartHistory() {
+            $.ajax({
+                url: '/api/history',
+                method: 'GET',
+                dataType: 'json',
+                success: function (res) {
+                    if (res.status === 'success' && res.history) {
+                        if (window.populateChartHistory) {
+                            window.populateChartHistory(res.history);
+                        } else if (trendChart) {
+                            const labels = res.history.map(item => item.time);
+                            const upData = res.history.map(item => item.online);
+                            const downData = res.history.map(item => item.offline);
+
+                            trendChart.data.labels = labels;
+                            trendChart.data.datasets[0].data = upData;
+                            trendChart.data.datasets[1].data = downData;
+                            trendChart.update();
+                        }
+                    }
+                }
+            });
+        }
+
+        // Push New Data Point to Chart
+        function updateChartPoint(timeStr, onlineCount, offlineCount) {
+            if (!trendChart) return;
+
+            trendChart.data.labels.push(timeStr);
+            trendChart.data.datasets[0].data.push(onlineCount);
+            trendChart.data.datasets[1].data.push(offlineCount);
+
+            // Limit rolling data points in chart UI to 30
+            if (trendChart.data.labels.length > 30) {
+                trendChart.data.labels.shift();
+                trendChart.data.datasets[0].data.shift();
+                trendChart.data.datasets[1].data.shift();
+            }
+
+            trendChart.update();
+        }
+
+        // AJAX Polling Status Function (3s)
+        function fetchStatus() {
+            $.ajax({
+                url: '/api/status',
+                method: 'GET',
+                dataType: 'json',
+                timeout: 4000,
+                success: function (res) {
+                    if (res.status === 'success') {
+                        // Update Prometheus & Telegram Health Badges
+                        if (res.system_health) {
+                            if (res.system_health.prometheus_online) {
+                                $('#prom-indicator').removeClass('pulse-dot-red').addClass('pulse-dot-green');
+                                $('#prom-status-text').text('ONLINE').removeClass('text-danger').addClass('text-success');
+                            } else {
+                                $('#prom-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+                                $('#prom-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
+                            }
+
+                            if (res.system_health.telegram_bot_online) {
+                                $('#telegram-indicator').removeClass('pulse-dot-red').addClass('pulse-dot-green');
+                                $('#telegram-status-text').text('ONLINE').removeClass('text-danger').addClass('text-success');
+                            } else {
+                                $('#telegram-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+                                $('#telegram-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
+                            }
+                        }
+
+                        // Summary Cards
+                        $('#stat-total').text(res.summary.total);
+                        $('#stat-online').text(res.summary.online);
+                        $('#stat-offline').text(res.summary.offline);
+
+                        rawDevicesData = res.devices;
+                        renderTable();
+
+                        // Live Update Synchronous Real-Time Chart
+                        if (window.updateNetworkTrendData && res.devices) {
+                            window.updateNetworkTrendData(res.devices, null, res.summary);
+                        } else {
+                            const nowTimeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+                            updateChartPoint(nowTimeStr, res.summary.online, res.summary.offline);
+                        }
+                    } else {
+                        setOfflineState();
+                    }
+                },
+                error: function () {
+                    setOfflineState();
+                }
+            });
+        }
+
+        function setOfflineState() {
+            $('#prom-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+            $('#prom-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
+            $('#telegram-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+            $('#telegram-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
+        }// AJAX Fetch Top Flaky Devices Analytics
+        function fetchTopFlaky() {
+            $.ajax({
+                url: '/api/incidents/top-flaky',
+                method: 'GET',
+                dataType: 'json',
+                success: function (res) {
+                    if (res.status === 'success') {
+                        renderTopFlaky(res.top_flaky_devices);
+                    }
+                }
+            });
+        }
+
+        // AJAX Fetch Incidents History
+        function fetchIncidents() {
+            $.ajax({
+                url: '/api/incidents',
+                method: 'GET',
+                dataType: 'json',
+                success: function (res) {
+                    if (res.status === 'success') {
+                        rawIncidentsData = res.incidents;
+                        renderIncidentTable();
+                    }
+                }
+            });
+        }
+
+        function setOfflineState(msg) {
+            $('#conn-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+            $('#conn-status').text('OFFLINE: ' + msg).removeClass('text-success').addClass('text-danger');
+        }
+
+        // Render Status Table with Filter & Search
+        function renderTable() {
+            const search = $('#search-input').val().toLowerCase().trim();
+            const filter = $('#status-filter').val();
+
+            const filtered = rawDevicesData.filter(dev => {
+                const matchSearch = dev.ip_address.toLowerCase().includes(search) ||
+                    dev.job_name.toLowerCase().includes(search) ||
+                    dev.location.toLowerCase().includes(search);
+
+                const matchStatus = (filter === 'ALL') || (dev.status === filter);
+                return matchSearch && matchStatus;
+            });
+
+            const tbody = $('#device-table-body');
+            tbody.empty();
+
+            if (filtered.length === 0) {
+                tbody.append(`
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted">
+                            <i class="fa-solid fa-folder-open me-2 fs-4 d-block mb-2 text-primary"></i>
+                            Tidak ada perangkat yang sesuai dengan kriteria pencarian.
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+
+            filtered.forEach(dev => {
+                const isUp = (dev.status === 'UP');
+                const badgeClass = isUp ? 'badge-up' : 'badge-down';
+                const iconClass = isUp ? 'fa-circle-check' : 'fa-circle-xmark';
+
+                tbody.append(`
+                    <tr>
+                        <td class="code-font fw-bold card-title-text">
+                            <i class="fa-solid fa-wifi me-2 text-primary"></i>${dev.ip_address}
+                        </td>
+                        <td>
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-30 code-font" style="font-size: 0.75rem;">
+                                ${dev.job_name}
+                            </span>
+                        </td>
+                        <td class="fw-medium card-title-text">${dev.location}</td>
+                        <td class="text-center">
+                            <span class="status-badge ${badgeClass}">
+                                <i class="fa-solid ${iconClass}"></i> ${dev.status}
+                            </span>
+                        </td>
+                        <td class="code-font small card-sub-text fw-semibold">${dev.last_checked}</td>
+                    </tr>
+                `);
+            });
+        }
+
+        // Render Top Flaky Devices Card Widget
+        function renderTopFlaky(flakyList) {
+            const container = $('#flaky-devices-container');
+            container.empty();
+
+            if (!flakyList || flakyList.length === 0) {
+                container.html(`
+                    <div class="text-center py-4 text-muted small">
+                        <i class="fa-solid fa-shield-halved text-success fs-3 d-block mb-2"></i>
+                        Belum ada rekaman gangguan jaringan. Semua perangkat berjalan stabil.
+                    </div>
+                `);
+                return;
+            }
+
+            flakyList.forEach((item, index) => {
+                const rankColor = index === 0 ? 'text-danger' : (index === 1 ? 'text-warning' : 'text-primary');
+                container.append(`
+                    <div class="flaky-item d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="fw-bold fs-5 ${rankColor} code-font">#${index + 1}</span>
+                            <div>
+                                <div class="fw-bold card-title-text code-font small mb-0">${item.ip_address}</div>
+                                <div class="card-sub-text" style="font-size: 0.75rem;">${item.location} (${item.job_name})</div>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-30 small">
+                                <i class="fa-solid fa-bug me-1"></i>${item.failure_count} Failures
+                            </span>
+                            <div class="card-sub-text code-font mt-1 fw-medium" style="font-size: 0.7rem;">Downtime: ${item.total_downtime_str}</div>
+                        </div>
+                    </div>
+                `);
+            });
+        }
+
+        // Render Incident History Table
+        function renderIncidentTable() {
+            const search = $('#incident-search-input').val().toLowerCase().trim();
+            const filter = $('#incident-status-filter').val();
+
+            const filtered = rawIncidentsData.filter(inc => {
+                const matchSearch = inc.id.toLowerCase().includes(search) ||
+                    inc.ip_address.toLowerCase().includes(search) ||
+                    inc.location.toLowerCase().includes(search) ||
+                    inc.job_name.toLowerCase().includes(search);
+
+                const matchStatus = (filter === 'ALL') || (inc.status === filter);
+                return matchSearch && matchStatus;
+            });
+
+            const tbody = $('#incident-table-body');
+            tbody.empty();
+
+            if (filtered.length === 0) {
+                tbody.append(`
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <i class="fa-solid fa-clock me-2 fs-4 d-block mb-2 text-primary"></i>
+                            Belum ada log insiden yang sesuai kriteria.
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+
+            filtered.forEach(inc => {
+                const isOngoing = (inc.status === 'ONGOING');
+                const badgeClass = isOngoing ? 'badge-ongoing' : 'badge-resolved';
+                const statusText = isOngoing ? 'TERPUTUS' : 'PULIH';
+                const iconClass = isOngoing ? 'fa-triangle-exclamation' : 'fa-circle-check';
+                const endTimeDisplay = inc.end_time ? inc.end_time : '<span class="text-danger fw-bold code-font">Masih Down</span>';
+
+                tbody.append(`
+                    <tr>
+                        <td class="code-font small text-primary fw-bold">${inc.id}</td>
+                        <td class="code-font fw-bold card-title-text">
+                            <i class="fa-solid fa-wifi me-1 text-muted"></i>${inc.ip_address}
+                        </td>
+                        <td class="card-title-text small fw-medium">${inc.location}</td>
+                        <td class="code-font small card-sub-text fw-semibold">${inc.start_time}</td>
+                        <td class="code-font small card-sub-text fw-semibold">${endTimeDisplay}</td>
+                        <td class="code-font small fw-bold ${isOngoing ? 'text-danger' : 'card-title-text'}">${inc.duration_str}</td>
+                        <td class="text-center">
+                            <span class="status-badge ${badgeClass}" style="font-size: 0.75rem;">
+                                <i class="fa-solid ${iconClass}"></i> ${statusText}
+                            </span>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        // Search & Filter Listeners
+        $('#search-input').on('keyup input', renderTable);
+        $('#status-filter').on('change', renderTable);
+        $('#incident-search-input').on('keyup input', renderIncidentTable);
+        $('#incident-status-filter').on('change', renderIncidentTable);
+
+        // Drag & Drop & Local File Picker Handlers
+        const dropZone = $('#drop-zone');
+        const fileInput = $('#file-input');
+        const browseBtn = $('#btn-browse-file');
+        const removeBtn = $('#btn-remove-file');
+
+        $('#btn-browse-file, #drop-zone').on('click', function (e) {
+            if ($(e.target).closest('#btn-remove-file').length === 0) {
+                fileInput.trigger('click');
+            }
+        });
+
+        dropZone.on('dragover dragenter', function (e) {
+            e.preventDefault();
+            dropZone.addClass('dragover');
+        });
+
+        dropZone.on('dragleave drop', function (e) {
+            e.preventDefault();
+            dropZone.removeClass('dragover');
+        });
+
+        dropZone.on('drop', function (e) {
+            e.preventDefault();
+            dropZone.removeClass('dragover');
+            const files = e.originalEvent.dataTransfer.files;
+            if (files.length > 0) {
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(files[0]);
+                    fileInput[0].files = dt.files;
+                } catch (err) {
+                    fileInput[0].files = files;
+                }
+                handleFileSelected(files[0]);
+            }
+        });
+
+        fileInput.on('change', function () {
+            if (this.files.length > 0) {
+                handleFileSelected(this.files[0]);
+            }
+        });
+
+        removeBtn.on('click', function (e) {
+            e.stopPropagation();
+            fileInput.val('');
+            $('#selected-file-name').addClass('d-none');
+            $('#file-label').text('');
+            $('#file-size-info').text('');
+        });
+
+        function handleFileSelected(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            const icon = $('#file-icon');
+            icon.removeClass('fa-file-excel fa-file-csv fa-file-lines text-success text-info text-primary');
+            
+            if (ext === 'csv') {
+                icon.addClass('fa-file-csv text-info');
+            } else {
+                icon.addClass('fa-file-excel text-success');
+            }
+
+            const sizeKB = (file.size / 1024).toFixed(1);
+            const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+            const sizeStr = file.size > 1048576 ? `${sizeMB} MB` : `${sizeKB} KB`;
+
+            $('#file-label').text(file.name);
+            $('#file-size-info').text(`${ext.toUpperCase()} File • ${sizeStr}`);
+            $('#selected-file-name').removeClass('d-none');
+        }
+
+        // Upload Form Submit Handler
+        $('#upload-form').on('submit', function (e) {
+            e.preventDefault();
+            const files = fileInput[0].files;
+            if (files.length === 0) {
+                showAlert('danger', 'Silakan pilih file Excel (.xlsx) atau CSV terlebih dahulu.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', files[0]);
+
+            $('#btn-upload').prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> Processing...');
+
+            $.ajax({
+                url: '/upload',
+                type: 'POST',
+                data: formData,
+                contentType: false,
+                processData: false,
+                success: function (res) {
+                    $('#btn-upload').prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate"></i> Apply New Target List');
+                    if (res.status === 'success') {
+                        showAlert('success', res.message);
+                        fetchStatus(); // Immediate poll update
+                    } else {
+                        showAlert('danger', res.message);
+                    }
+                },
+                error: function (xhr) {
+                    $('#btn-upload').prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate"></i> Apply New Target List');
+                    let errMsg = 'Gagal mengunggah file.';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errMsg = xhr.responseJSON.message;
+                    }
+                    showAlert('danger', errMsg);
+                }
+            });
+        });
+
+        function showAlert(type, message) {
+            const alertBox = $('#upload-alert');
+            alertBox.removeClass('d-none alert-success alert-danger')
+                .addClass('alert-' + type)
+                .html(message);
+        }
+
+        // Initial Data Fetch & Poll Loop (15s)
+        if (window.initOverviewCharts) {
+            window.initOverviewCharts();
+        }
+        fetchChartHistory();
+        fetchStatus();
+        fetchTopFlaky();
+        fetchIncidents();
+
+        setInterval(fetchStatus, 15000);
+        setInterval(fetchTopFlaky, 15000);
+        setInterval(fetchIncidents, 15000);
+    </script>
+</body>
+
+</html>

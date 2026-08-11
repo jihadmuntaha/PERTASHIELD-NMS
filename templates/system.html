@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}System Status{% endblock %}
+
+{% block page_title %}<i class="fa-solid fa-server text-primary me-2"></i> System Health & Log Viewer{% endblock %}
+
+{% block content %}
+<!-- System Health Metric Cards Row -->
+<div class="row g-4 mb-4">
+    <!-- Prometheus Engine Card -->
+    <div class="col-12 col-md-4">
+        <div class="noc-card p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="p-3 rounded-3 fs-3 bg-primary bg-opacity-10 text-primary">
+                    <i class="fa-solid fa-fire"></i>
+                </div>
+                <span id="prom-card-badge" class="badge bg-success px-3 py-2 fw-bold">ONLINE</span>
+            </div>
+            <h6 class="card-title-text fs-6 mb-1">Prometheus Scraper Engine</h6>
+            <div class="card-sub-text small mb-3">Local Metric Collector & Time Series Engine</div>
+            <div class="border-top pt-3 code-font small card-sub-text">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Engine URL:</span>
+                    <strong class="text-primary">127.0.0.1:9090</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Auto-Reload:</span>
+                    <strong class="text-success">HTTP POST /-/reload</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Telegram Bot Card -->
+    <div class="col-12 col-md-4">
+        <div class="noc-card p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="p-3 rounded-3 fs-3" style="background: rgba(2, 132, 199, 0.12); color: #0284c7;">
+                    <i class="fa-paper-plane fa-solid"></i>
+                </div>
+                <span id="telegram-card-badge" class="badge bg-success px-3 py-2 fw-bold">ONLINE</span>
+            </div>
+            <h6 class="card-title-text fs-6 mb-1">Telegram Bot Alert Service</h6>
+            <div class="card-sub-text small mb-3">Instant Incident Notification Engine</div>
+            <div class="border-top pt-3 code-font small card-sub-text">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Bot API:</span>
+                    <strong class="text-info">api.telegram.org</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Target Chat ID:</span>
+                    <strong class="card-title-text">8819665671</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Waitress WSGI Server Card -->
+    <div class="col-12 col-md-4">
+        <div class="noc-card p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="p-3 rounded-3 fs-3" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
+                    <i class="fa-solid fa-server"></i>
+                </div>
+                <span class="badge bg-success px-3 py-2 fw-bold">ONLINE</span>
+            </div>
+            <h6 class="card-title-text fs-6 mb-1">Windows WSGI Server</h6>
+            <div class="card-sub-text small mb-3">Production Multi-Threaded Server</div>
+            <div class="border-top pt-3 code-font small card-sub-text">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Host / Port:</span>
+                    <strong class="text-success">0.0.0.0:5000</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>OS Target:</span>
+                    <strong class="card-title-text">Windows Server 2022</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Realtime System Log Viewer Box -->
+<div class="row">
+    <div class="col-12">
+        <div class="noc-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h6 class="card-title-text fs-6 mb-1 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-terminal text-success fs-5"></i> Live System Log Viewer Box
+                    </h6>
+                    <small class="card-sub-text">Inspeksi rekaman log sistem real-time dari folder `logs/`</small>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <select id="log-select" class="search-input form-control-sm">
+                        <option value="audit">Audit Log (Audit Upload Target List)</option>
+                        <option value="alert_engine">Alert Engine Log (Alert & Telegram Logs)</option>
+                    </select>
+                    <button id="btn-refresh-log" class="btn btn-sm btn-outline-primary fw-bold rounded-2">
+                        <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh Log
+                    </button>
+                </div>
+            </div>
+
+            <!-- Terminal-like Log Viewer Box -->
+            <div id="log-terminal" class="p-3 rounded-3 code-font small" style="background: #050a14; border: 1px solid #1e293b; color: #38bdf8; height: 420px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; line-height: 1.5;">
+<div class="text-muted"><i class="fa-solid fa-spinner fa-spin me-1"></i> Memuat log dari server...</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function updateSystemHealthCards() {
+        $.ajax({
+            url: '/api/status',
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                if (res.status === 'success' && res.system_health) {
+                    if (res.system_health.prometheus_online) {
+                        $('#prom-card-badge').removeClass('bg-danger').addClass('bg-success').text('ONLINE');
+                    } else {
+                        $('#prom-card-badge').removeClass('bg-success').addClass('bg-danger').text('OFFLINE');
+                    }
+
+                    if (res.system_health.telegram_bot_online) {
+                        $('#telegram-card-badge').removeClass('bg-danger').addClass('bg-success').text('ONLINE');
+                    } else {
+                        $('#telegram-card-badge').removeClass('bg-success').addClass('bg-danger').text('OFFLINE');
+                    }
+                }
+            }
+        });
+    }
+
+    function fetchLogs() {
+        const logType = $('#log-select').val();
+        $.ajax({
+            url: '/api/logs',
+            method: 'GET',
+            data: { type: logType },
+            dataType: 'json',
+            success: function (res) {
+                if (res.status === 'success' && res.lines) {
+                    const terminal = $('#log-terminal');
+                    if (res.lines.length === 0) {
+                        terminal.html('<div class="text-muted">Log file kosong.</div>');
+                        return;
+                    }
+
+                    const formattedLines = res.lines.map(line => {
+                        if (line.includes('[ERROR]') || line.includes('DOWN') || line.includes('FAILED')) {
+                            return `<span class="text-danger">${line}</span>`;
+                        } else if (line.includes('[WARNING]') || line.includes('RELOAD_EXCEPT')) {
+                            return `<span class="text-warning">${line}</span>`;
+                        } else if (line.includes('[AUDIT]') || line.includes('SUCCESS') || line.includes('UP')) {
+                            return `<span class="text-success">${line}</span>`;
+                        } else {
+                            return `<span style="color: #94a3b8;">${line}</span>`;
+                        }
+                    }).join('\n');
+
+                    terminal.html(formattedLines);
+                    // Auto scroll to bottom
+                    terminal.scrollTop(terminal[0].scrollHeight);
+                }
+            }
+        });
+    }
+
+    $('#log-select').on('change', fetchLogs);
+    $('#btn-refresh-log').on('click', fetchLogs);
+
+    updateSystemHealthCards();
+    fetchLogs();
+
+    setInterval(updateSystemHealthCards, 15000);
+    setInterval(fetchLogs, 15000);
+</script>
+{% endblock %}

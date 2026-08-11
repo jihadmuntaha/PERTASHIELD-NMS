@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}🛡️ PERTASHIELD-NMS - Regional JBT Command Center{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'%3E%3Cpath d='M250 20 L440 90 V240 C440 360 250 470 250 470 C250 470 60 360 60 240 V90 Z' fill='%23005baa'/%3E%3Cpath d='M250 55 L395 115 V235 C395 330 250 420 250 420 C250 420 105 330 105 235 V115 Z' fill='%23041226'/%3E%3Cpath d='M 230 120 H 350 C 356 120 360 123 356 129 L 320 189 C 314 195 304 195 294 195 H 265 C 240 195 228 180 218 153 L 212 132 C 209 123 215 120 230 120 Z' fill='%23ED1C24'/%3E%3Cpath d='M 125 315 L 200 315 C 220 315 232 303 241 282 L 280 195 H 208 C 184 195 172 210 163 231 L 125 315 Z' fill='%23008AD8'/%3E%3Cpath d='M 230 207 H 350 L 314 273 C 305 291 293 297 272 297 H 230 C 224 297 221 291 224 282 L 245 237 C 248 228 242 207 230 207 Z' fill='%2382C341'/%3E%3C/svg%3E">
+    
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js 4 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        :root {
+            --pertamina-blue: #005baa;
+            --pertamina-blue-dark: #003b73;
+            --pertamina-blue-light: #0284c7;
+            --pertamina-red: #ed1c24;
+            --pertamina-green: #10b981;
+            --sidebar-width: 260px;
+        }
+
+        /* LIGHT THEME VARIABLES */
+        body.light-theme {
+            --bg-body: #f8fafc;
+            --bg-sidebar: #ffffff;
+            --sidebar-border: #e2e8f0;
+            --sidebar-brand-bg: rgba(0, 91, 170, 0.04);
+            --sidebar-brand-title: #0f172a;
+            --sidebar-brand-sub: #005baa;
+            --sidebar-nav-color: #475569;
+            --sidebar-nav-hover-bg: rgba(0, 91, 170, 0.08);
+            --sidebar-nav-hover-color: #005baa;
+            --sidebar-nav-active-bg: linear-gradient(135deg, #005baa 0%, #0284c7 100%);
+            --sidebar-nav-active-color: #ffffff;
+            --sidebar-footer-text: #64748b;
+            --sidebar-footer-border: #e2e8f0;
+            --bg-card: #ffffff;
+            --border-card: #e2e8f0;
+            --text-title: #0f172a;
+            --text-muted: #475569;
+            --table-bg: #ffffff;
+            --table-hover: rgba(0, 91, 170, 0.06);
+            --table-text: #0f172a;
+            --table-border: #e2e8f0;
+            --input-bg: #ffffff;
+            --input-border: #cbd5e1;
+            --dropzone-bg: rgba(0, 91, 170, 0.04);
+            --chart-wrapper-bg: #ffffff;
+            --flaky-bg: #f8fafc;
+            --flaky-border: #e2e8f0;
+            --topbar-bg: linear-gradient(90deg, #001f3f 0%, #004380 40%, #005baa 75%, #0284c7 100%);
+        }
+
+        /* DARK THEME VARIABLES */
+        body.dark-theme {
+            --bg-body: #091122;
+            --bg-sidebar: #050a14;
+            --sidebar-border: rgba(255, 255, 255, 0.08);
+            --sidebar-brand-bg: rgba(0, 0, 0, 0.25);
+            --sidebar-brand-title: #ffffff;
+            --sidebar-brand-sub: #7dd3fc;
+            --sidebar-nav-color: #94a3b8;
+            --sidebar-nav-hover-bg: rgba(0, 91, 170, 0.25);
+            --sidebar-nav-hover-color: #ffffff;
+            --sidebar-nav-active-bg: linear-gradient(135deg, #004380 0%, #005baa 100%);
+            --sidebar-nav-active-color: #ffffff;
+            --sidebar-footer-text: rgba(255, 255, 255, 0.5);
+            --sidebar-footer-border: rgba(255, 255, 255, 0.08);
+            --bg-card: rgba(15, 23, 42, 0.95);
+            --border-card: rgba(0, 91, 170, 0.35);
+            --text-title: #f8fafc;
+            --text-muted: #cbd5e1;
+            --table-bg: #0f172a;
+            --table-hover: rgba(0, 91, 170, 0.25);
+            --table-text: #f8fafc;
+            --table-border: rgba(51, 65, 85, 0.6);
+            --input-bg: #0b1426;
+            --input-border: rgba(0, 91, 170, 0.4);
+            --dropzone-bg: rgba(0, 91, 170, 0.1);
+            --chart-wrapper-bg: #0b1426;
+            --flaky-bg: #0b1426;
+            --flaky-border: rgba(51, 65, 85, 0.6);
+            --topbar-bg: linear-gradient(90deg, #050a14 0%, #091122 50%, #003b73 100%);
+        }
+
+        body {
+            background: var(--bg-body);
+            color: var(--text-title);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--sidebar-border);
+            box-shadow: 4px 0 25px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-brand {
+            padding: 1.1rem 1rem;
+            border-bottom: 2px solid var(--pertamina-red);
+            background: var(--sidebar-brand-bg);
+            overflow: hidden;
+            transition: background 0.3s ease;
+        }
+
+        .pertamina-brand-title {
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            color: var(--sidebar-brand-title);
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: color 0.3s ease;
+        }
+
+        .pertamina-brand-sub {
+            font-size: 0.65rem;
+            letter-spacing: 1px;
+            color: var(--sidebar-brand-sub);
+            font-weight: 700;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: color 0.3s ease;
+        }
+
+        .sidebar-menu {
+            padding: 1.5rem 0.75rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-link-custom {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--sidebar-nav-color);
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-radius: 10px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link-custom:hover {
+            color: var(--sidebar-nav-hover-color);
+            background: var(--sidebar-nav-hover-bg);
+            transform: translateX(3px);
+        }
+
+        .nav-link-custom.active {
+            color: var(--sidebar-nav-active-color);
+            background: var(--sidebar-nav-active-bg);
+            box-shadow: 0 4px 15px rgba(0, 91, 170, 0.3);
+        }
+
+        .nav-link-custom i {
+            font-size: 1.1rem;
+            width: 22px;
+            text-align: center;
+        }
+
+        .sidebar-footer {
+            padding: 1rem;
+            text-align: center;
+            border-top: 1px solid var(--sidebar-footer-border);
+            color: var(--sidebar-footer-text);
+            font-size: 0.75rem;
+            transition: all 0.3s ease;
+        }
+
+        /* Main Content Wrapper */
+        .main-wrapper {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Header Bar */
+        .topbar {
+            background: var(--topbar-bg);
+            border-bottom: 2px solid var(--border-card);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+            padding: 0.85rem 1.75rem;
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+
+        /* NOC Cards */
+        .noc-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 14px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            transition: all 0.25s ease-in-out;
+            color: var(--text-title);
+        }
+
+        .noc-card:hover {
+            border-color: var(--pertamina-blue);
+            box-shadow: 0 12px 35px rgba(0, 91, 170, 0.35);
+        }
+
+        .card-title-text {
+            color: var(--text-title);
+            font-weight: 800;
+        }
+
+        .card-sub-text {
+            color: var(--text-muted);
+        }
+
+        /* Status Badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.825rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-up, .badge-resolved {
+            background-color: #d1fae5;
+            color: #047857;
+            border: 1px solid #6ee7b7;
+        }
+
+        .badge-down, .badge-ongoing {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            animation: pulse-red-badge 2s infinite;
+        }
+
+        @keyframes pulse-red-badge {
+            0% { box-shadow: 0 0 0 0 rgba(237, 28, 36, 0.4); }
+            70% { box-shadow: 0 0 0 8px rgba(237, 28, 36, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(237, 28, 36, 0); }
+        }
+
+        .pulse-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .pulse-dot-green {
+            background-color: #34d399;
+            box-shadow: 0 0 10px #34d399;
+        }
+
+        .pulse-dot-red {
+            background-color: #f87171;
+            box-shadow: 0 0 10px #f87171;
+        }
+
+        /* Table Styling with Sticky Header */
+        .noc-table {
+            color: var(--table-text);
+            vertical-align: middle;
+            margin-bottom: 0;
+        }
+
+        .noc-table th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: var(--pertamina-blue);
+            color: #ffffff;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid #003b73;
+            padding: 12px 16px;
+            font-weight: 700;
+        }
+
+        .noc-table td {
+            border-bottom: 1px solid var(--table-border);
+            background-color: var(--table-bg);
+            padding: 12px 16px;
+            font-size: 0.9rem;
+            color: var(--table-text);
+        }
+
+        .noc-table tbody tr:hover td {
+            background-color: var(--table-hover);
+        }
+
+        .search-input {
+            background-color: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text-title);
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+        }
+
+        .search-input:focus {
+            background-color: var(--input-bg);
+            border-color: var(--pertamina-blue);
+            color: var(--text-title);
+            box-shadow: 0 0 0 3px rgba(0, 91, 170, 0.2);
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            border-radius: 20px;
+            padding: 5px 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .theme-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--pertamina-blue);
+            border-radius: 3px;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="light-theme">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <!-- Sidebar Brand Header -->
+        <div class="sidebar-brand d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center justify-content-center bg-white rounded-3 shadow-sm flex-shrink-0" style="padding: 6px;">
+                <svg width="32" height="26" viewBox="0 0 500 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M 260 40 H 465 C 475 40 480 45 475 55 L 415 155 C 405 165 390 165 375 165 H 330 C 290 165 270 140 255 95 L 245 60 C 240 45 250 40 260 40 Z" fill="#ED1C24"/>
+                    <path d="M 35 365 L 160 365 C 195 365 215 345 230 310 L 295 165 H 175 C 135 165 115 190 100 225 L 35 365 Z" fill="#008AD8"/>
+                    <path d="M 260 185 H 465 L 405 295 C 390 325 370 335 335 335 H 265 C 255 335 250 325 255 310 L 290 235 C 295 220 285 185 260 185 Z" fill="#82C341"/>
+                </svg>
+            </div>
+            <div style="min-width: 0;">
+                <div class="pertamina-brand-title">🛡️ PERTASHIELD-NMS</div>
+                <div class="pertamina-brand-sub">REGIONAL JBT</div>
+            </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="sidebar-menu">
+            <a href="/overview" class="nav-link-custom {% if active_page == 'overview' %}active{% endif %}">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Overview</span>
+            </a>
+            <a href="/monitoring" class="nav-link-custom {% if active_page == 'monitoring' %}active{% endif %}">
+                <i class="fa-solid fa-desktop"></i>
+                <span>Live Monitoring</span>
+            </a>
+            <a href="/map" class="nav-link-custom {% if active_page == 'map' %}active{% endif %}">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>GIS Location Map</span>
+            </a>
+            <a href="/devices" class="nav-link-custom {% if active_page == 'devices' %}active{% endif %}">
+                <i class="fa-solid fa-sliders"></i>
+                <span>Device Management</span>
+            </a>
+            <a href="/system" class="nav-link-custom {% if active_page == 'system' %}active{% endif %}">
+                <i class="fa-solid fa-server"></i>
+                <span>System Status</span>
+            </a>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div class="sidebar-footer">
+            PT Pertamina (Persero)<br>&copy; 2026 Enterprise NOC
+        </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+        
+        <!-- Top Header Bar -->
+        <header class="topbar d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <h5 class="mb-0 text-white fw-bold d-flex align-items-center gap-2">
+                    {% block page_title %}<i class="fa-solid fa-chart-pie"></i> Overview Analytics{% endblock %}
+                </h5>
+            </div>
+
+            <!-- Badges, Clock & Theme Switcher -->
+            <div class="d-flex align-items-center gap-3">
+                <!-- Prometheus Status Badge -->
+                <div class="d-flex align-items-center gap-2 px-3 py-1 bg-black bg-opacity-30 rounded-pill border border-white border-opacity-20 text-white">
+                    <span id="prom-indicator" class="pulse-dot pulse-dot-green"></span>
+                    <span class="small fw-bold">Prometheus: <span id="prom-status-text" class="text-success">CHECKING...</span></span>
+                </div>
+
+                <!-- Telegram Bot Status Badge -->
+                <div class="d-flex align-items-center gap-2 px-3 py-1 bg-black bg-opacity-30 rounded-pill border border-white border-opacity-20 text-white">
+                    <span id="telegram-indicator" class="pulse-dot pulse-dot-green"></span>
+                    <span class="small fw-bold">Telegram Bot: <span id="telegram-status-text" class="text-success">CHECKING...</span></span>
+                </div>
+
+                <!-- Theme Toggle Button -->
+                <button id="theme-toggle" class="theme-toggle-btn">
+                    <i id="theme-icon" class="fa-solid fa-moon text-warning"></i>
+                    <span id="theme-text">Mode Gelap</span>
+                </button>
+
+                <!-- Clock -->
+                <div class="text-end text-white ms-2">
+                    <div id="clock-time" class="code-font fw-bold text-warning fs-5 mb-0" style="text-shadow: 0 2px 4px rgba(0,0,0,0.4);">--:--:--</div>
+                    <div id="clock-date" class="small text-white-50" style="font-size: 0.75rem;">-- --- ----</div>
+                </div>
+
+                <!-- User Profile & Logout -->
+                <div class="d-flex align-items-center gap-2 border-start border-white border-opacity-20 ps-3 ms-1">
+                    <div class="d-flex align-items-center gap-2 text-white px-2 py-1 bg-black bg-opacity-30 rounded-3 border border-white border-opacity-20">
+                        <i class="fa-solid fa-user-shield text-info"></i>
+                        <span class="small fw-bold code-font">{{ session.get('user', 'admin') }}</span>
+                    </div>
+                    <a href="/logout" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold d-flex align-items-center gap-1" title="Keluar dari Sistem NOC">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="container-fluid px-4 py-4 flex-grow-1">
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Footer -->
+        <footer class="text-center py-3 text-muted small border-top border-secondary border-opacity-20 mt-auto">
+            PERTASHIELD-NMS &copy; 2026 PT Pertamina (Persero) Regional JBT Infrastructure Operations.
+        </footer>
+    </div>
+
+    <!-- jQuery & Bootstrap 5 Bundle JS -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Realtime Clock Handler
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
+            const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+            $('#clock-time').text(timeStr);
+            $('#clock-date').text(dateStr);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Theme Toggle Switcher
+        function applyTheme(themeName) {
+            const isDark = (themeName === 'dark-theme');
+            $('body').removeClass('light-theme dark-theme').addClass(themeName);
+            localStorage.setItem('pertamina_theme', themeName);
+
+            if (isDark) {
+                $('#theme-icon').removeClass('fa-moon text-warning').addClass('fa-sun text-warning');
+                $('#theme-text').text('Mode Terang');
+            } else {
+                $('#theme-icon').removeClass('fa-sun text-warning').addClass('fa-moon text-warning');
+                $('#theme-text').text('Mode Gelap');
+            }
+
+            // Trigger theme change callback if defined on page
+            if (typeof window.onThemeChange === 'function') {
+                window.onThemeChange(isDark);
+            }
+        }
+
+        $('#theme-toggle').on('click', function () {
+            const currentTheme = $('body').hasClass('dark-theme') ? 'light-theme' : 'dark-theme';
+            applyTheme(currentTheme);
+        });
+
+        const savedTheme = localStorage.getItem('pertamina_theme') || 'light-theme';
+        applyTheme(savedTheme);
+
+        // Dynamic Tab Browser Alert Indicator Handler
+        let titleFlashTimer = null;
+        const DEFAULT_TAB_TITLE = "🛡️ PERTASHIELD-NMS - Regional JBT Command Center";
+        const ALERT_TAB_TITLE = "🚨 [ALERT DOWN] PERTASHIELD-NMS - Regional JBT";
+        const ALT_TAB_TITLE = "⚠️ PERANGKAT TERPUTUS - PERTASHIELD-NMS";
+        let isTitleFlashing = false;
+        let flashToggle = false;
+
+        window.updateTabTitleStatus = function(hasAlert) {
+            if (hasAlert) {
+                if (!isTitleFlashing) {
+                    isTitleFlashing = true;
+                    if (titleFlashTimer) clearInterval(titleFlashTimer);
+                    document.title = ALERT_TAB_TITLE;
+                    titleFlashTimer = setInterval(function () {
+                        flashToggle = !flashToggle;
+                        document.title = flashToggle ? ALERT_TAB_TITLE : ALT_TAB_TITLE;
+                    }, 1000);
+                }
+            } else {
+                if (isTitleFlashing || document.title !== DEFAULT_TAB_TITLE) {
+                    isTitleFlashing = false;
+                    if (titleFlashTimer) {
+                        clearInterval(titleFlashTimer);
+                        titleFlashTimer = null;
+                    }
+                    document.title = DEFAULT_TAB_TITLE;
+                }
+            }
+        };
+
+        // Global System Health Polling (3s)
+        function checkSystemHealth() {
+            $.ajax({
+                url: '/api/status',
+                method: 'GET',
+                dataType: 'json',
+                timeout: 3500,
+                success: function (res) {
+                    if (res.status === 'success' && res.system_health) {
+                        if (res.system_health.prometheus_online) {
+                            $('#prom-indicator').removeClass('pulse-dot-red').addClass('pulse-dot-green');
+                            $('#prom-status-text').text('ONLINE').removeClass('text-danger').addClass('text-success');
+                        } else {
+                            $('#prom-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+                            $('#prom-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
+                        }
+
+                        if (res.system_health.telegram_bot_online) {
+                            $('#telegram-indicator').removeClass('pulse-dot-red').addClass('pulse-dot-green');
+                            $('#telegram-status-text').text('ONLINE').removeClass('text-danger').addClass('text-success');
+                        } else {
+                            $('#telegram-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+                            $('#telegram-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
+                        }
+
+                        // Trigger dynamic tab title alert
+                        const isPrometheusOff = !res.system_health.prometheus_online;
+                        const hasOfflineDevices = (res.summary && res.summary.offline > 0);
+                        window.updateTabTitleStatus(isPrometheusOff || hasOfflineDevices);
+                    }
+                },
+                error: function () {
+                    $('#prom-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+                    $('#prom-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
+                    $('#telegram-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+                    $('#telegram-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
+                    window.updateTabTitleStatus(true);
+                }
+            });
+        }
+
+        checkSystemHealth();
+        setInterval(checkSystemHealth, 15000);
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

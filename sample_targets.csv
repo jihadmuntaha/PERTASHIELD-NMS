@@ -1,0 +1,15 @@
+LOCATION_ID,LOCATION_NAME,DEVICE_TYPE,IP_ADDRESS,LATITUDE,LONGITUDE
+site_semarang_l2,Lantai 2 NOC & Server Room,Core Switch,10.10.2.1:80,-6.9825,110.4208
+site_semarang_l2,Lantai 2 NOC & Server Room,Access Point,10.10.2.15:80,-6.9825,110.4208
+site_semarang_l2,Lantai 2 NOC & Server Room,CCTV Server,10.10.2.50:80,-6.9825,110.4208
+site_semarang_l1,Lantai 1 Lobby & Gate,Gateway Router,10.10.1.1:80,-6.9825,110.4208
+site_semarang_l1,Lantai 1 Lobby & Gate,Lobby WiFi AP,10.10.1.20:80,-6.9825,110.4208
+FT_TEGAL,Fuel Terminal Tegal,Router,10.10.20.1:80,-6.8671,109.1378
+FT_TEGAL,Fuel Terminal Tegal,WiFi_AP,10.10.20.2:80,-6.8671,109.1378
+FT_TEGAL,Fuel Terminal Tegal,CCTV,127.0.0.1:5000,-6.8671,109.1378
+FT_CIREBON,Depo Cirebon Gate,Router,10.10.30.15:80,-6.7320,108.5523
+FT_CIREBON,Depo Cirebon Gate,WiFi_AP,10.10.30.16:80,-6.7320,108.5523
+FT_BALONGAN,NOC Balongan,Router,192.168.2.50:80,-6.3622,108.3585
+FT_BALONGAN,NOC Balongan,CCTV,192.168.2.51:80,-6.3622,108.3585
+IT_SEMARANG,Integrated Terminal Semarang,Router,192.168.1.100:80,-6.9667,110.4167
+IT_SEMARANG,Integrated Terminal Semarang,CCTV,192.168.1.101:80,-6.9667,110.4167
