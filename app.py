@@ -6,6 +6,8 @@ import logging
 import secrets
 import io
 import csv
+import subprocess
+import platform
 from logging.handlers import RotatingFileHandler
 from datetime import datetime, timedelta
 from functools import wraps
@@ -626,6 +628,103 @@ def get_history():
         "status": "success",
         "history": metrics_history
     })
+
+
+@app.route("/api/diagnose/<path:ip_address>", methods=["GET"])
+@login_required
+def diagnose_device(ip_address):
+    """
+    Fitur Live Device Diagnostic & Instant Ping.
+    Jalankan ICMP ping ringan ke IP target secara aman dengan timeout ketat (3-5 detik).
+    """
+    clean_ip = str(ip_address).strip()
+    clean_ip = re.sub(r'^https?://', '', clean_ip)
+    clean_ip = clean_ip.split('/')[0].split(':')[0].strip()
+
+    if not is_valid_target(clean_ip):
+        return jsonify({
+            "target_ip": ip_address,
+            "status": "Unreachable",
+            "avg_latency_ms": "N/A",
+            "packet_loss": "100%",
+            "message": "Invalid IP address or hostname format"
+        }), 400
+
+    is_win = platform.system().lower() == "windows"
+    cmd = ["ping", "-n", "4", "-w", "1000", clean_ip] if is_win else ["ping", "-c", "4", "-W", "2", clean_ip]
+
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+        output = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    except subprocess.TimeoutExpired:
+        return jsonify({
+            "target_ip": clean_ip,
+            "status": "Unreachable",
+            "avg_latency_ms": "N/A",
+            "packet_loss": "100%",
+            "message": "Connection Timeout (Request Timed Out)"
+        })
+    except Exception as e:
+        return jsonify({
+            "target_ip": clean_ip,
+            "status": "Unreachable",
+            "avg_latency_ms": "N/A",
+            "packet_loss": "100%",
+            "message": f"Diagnostic Error: {str(e)}"
+        })
+
+    loss_match = re.search(r'(\d+)%\s*(?:packet\s*)?loss', output, re.IGNORECASE)
+    if loss_match:
+        loss_val = int(loss_match.group(1))
+        packet_loss_str = f"{loss_val}%"
+    else:
+        loss_val = 0 if proc.returncode == 0 else 100
+        packet_loss_str = f"{loss_val}%"
+
+    avg_latency_val = None
+    if is_win:
+        win_match = re.search(r'Average\s*=\s*(\d+)\s*ms', output, re.IGNORECASE)
+        if win_match:
+            avg_latency_val = float(win_match.group(1))
+    else:
+        lin_match = re.search(r'(?:rtt|round-trip)\s+min/avg/max/(?:mdev|stddev)\s*=\s*[\d\.]+/([\d\.]+)/', output, re.IGNORECASE)
+        if lin_match:
+            avg_latency_val = float(lin_match.group(1))
+
+    if avg_latency_val is None:
+        times = re.findall(r'time[=<](\d+\.?\d*)\s*ms', output, re.IGNORECASE)
+        if times:
+            float_times = [float(t) for t in times]
+            avg_latency_val = sum(float_times) / len(float_times)
+
+    if proc.returncode == 0 and loss_val < 100:
+        status_label = "Reachable"
+        if avg_latency_val is not None:
+            if avg_latency_val < 1:
+                avg_latency_ms_str = "<1 ms"
+            else:
+                avg_latency_ms_str = f"{avg_latency_val:.1f} ms" if not avg_latency_val.is_integer() else f"{int(avg_latency_val)} ms"
+        else:
+            avg_latency_ms_str = "<1 ms"
+
+        if loss_val == 0:
+            msg_str = "Connection Stable"
+        else:
+            msg_str = f"Partial Packet Loss ({loss_val}%)"
+    else:
+        status_label = "Unreachable"
+        avg_latency_ms_str = "N/A"
+        packet_loss_str = "100%"
+        msg_str = "Host Unreachable"
+
+    return jsonify({
+        "target_ip": clean_ip,
+        "status": status_label,
+        "avg_latency_ms": avg_latency_ms_str,
+        "packet_loss": packet_loss_str,
+        "message": msg_str
+    })
+
 
 
 @app.route("/api/export-csv", methods=["GET"])

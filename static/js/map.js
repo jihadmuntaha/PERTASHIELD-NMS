@@ -10,6 +10,7 @@
     let markersMap = {};         // location_id -> L.marker
     let rawLocationsMap = {};    // location_id -> location object
     let activeModalLocationId = null;
+    let pingResultsMap = {};     // ip -> ping diagnostic result cache
 
     // Default map center: Jawa Tengah & DIY
     const DEFAULT_CENTER = [-7.25, 110.40];
@@ -294,7 +295,7 @@
         if (!Array.isArray(loc.devices) || loc.devices.length === 0) {
             tbody.html(`
                 <tr>
-                    <td colspan="4" class="text-center py-4 text-muted">
+                    <td colspan="5" class="text-center py-4 text-muted">
                         Tidak ada perangkat terdaftar pada lokasi ini.
                     </td>
                 </tr>
@@ -326,6 +327,48 @@
                 ? `<span class="badge-device-status badge-device-up"><i class="fa-solid fa-circle-check"></i> UP</span>`
                 : `<span class="badge-device-status badge-device-down"><i class="fa-solid fa-circle-xmark"></i> DOWN</span>`;
 
+            const devIp = dev.ip;
+            const pingRes = pingResultsMap[devIp];
+            let diagHtml = '';
+
+            if (pingRes) {
+                if (pingRes.status === 'loading') {
+                    diagHtml = `
+                        <button class="btn btn-xs btn-outline-info rounded-pill px-2 py-1 fw-semibold code-font" disabled style="font-size: 0.725rem;">
+                            <i class="fa-solid fa-spinner fa-spin me-1"></i> Testing...
+                        </button>
+                    `;
+                } else if (pingRes.status === 'Reachable') {
+                    diagHtml = `
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <span class="diag-badge-reachable" title="${pingRes.message || 'Connection Stable'}">
+                                🟢 ${pingRes.avg_latency_ms} | ${pingRes.packet_loss} Loss
+                            </span>
+                            <button class="btn btn-link btn-xs p-0 text-muted btn-test-ping ms-1" data-ip="${devIp}" title="Test Ulang">
+                                <i class="fa-solid fa-rotate-right" style="font-size: 0.7rem;"></i>
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    diagHtml = `
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <span class="diag-badge-unreachable" title="${pingRes.message || 'Timeout / Unreachable'}">
+                                🔴 Timeout / Unreachable
+                            </span>
+                            <button class="btn btn-link btn-xs p-0 text-muted btn-test-ping ms-1" data-ip="${devIp}" title="Test Ulang">
+                                <i class="fa-solid fa-rotate-right" style="font-size: 0.7rem;"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+            } else {
+                diagHtml = `
+                    <button class="btn btn-xs btn-test-ping" data-ip="${devIp}">
+                        ⚡ Test Ping
+                    </button>
+                `;
+            }
+
             tbody.append(`
                 <tr>
                     <td class="code-font card-title-text">${devTypeHtml}</td>
@@ -334,6 +377,7 @@
                     </td>
                     <td class="text-center">${statusBadge}</td>
                     <td class="code-font small card-sub-text fw-semibold">${nowTimeStr}</td>
+                    <td class="text-center diag-cell" data-ip="${devIp}">${diagHtml}</td>
                 </tr>
             `);
         });
@@ -342,6 +386,84 @@
     // Listener saat modal ditutup
     $(document).on('hidden.bs.modal', '#deviceDetailModal', function () {
         activeModalLocationId = null;
+    });
+
+    // Delegasi handler untuk tombol "⚡ Test Ping"
+    $(document).on('click', '.btn-test-ping', function (e) {
+        e.preventDefault();
+        const btn = $(this);
+        const ip = btn.data('ip');
+        if (!ip) return;
+
+        pingResultsMap[ip] = { status: 'loading' };
+
+        const targetCell = $(`td.diag-cell[data-ip="${ip}"]`);
+        if (targetCell.length) {
+            targetCell.html(`
+                <button class="btn btn-xs btn-outline-info rounded-pill px-2 py-1 fw-semibold code-font" disabled style="font-size: 0.725rem;">
+                    <i class="fa-solid fa-spinner fa-spin me-1"></i> Testing...
+                </button>
+            `);
+        }
+
+        $.ajax({
+            url: `/api/diagnose/${encodeURIComponent(ip)}`,
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                pingResultsMap[ip] = res;
+
+                const cell = $(`td.diag-cell[data-ip="${ip}"]`);
+                if (!cell.length) return;
+
+                if (res && res.status === 'Reachable') {
+                    cell.html(`
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <span class="diag-badge-reachable" title="${res.message || 'Connection Stable'}">
+                                🟢 ${res.avg_latency_ms} | ${res.packet_loss} Loss
+                            </span>
+                            <button class="btn btn-link btn-xs p-0 text-muted btn-test-ping ms-1" data-ip="${ip}" title="Test Ulang">
+                                <i class="fa-solid fa-rotate-right" style="font-size: 0.7rem;"></i>
+                            </button>
+                        </div>
+                    `);
+                } else {
+                    const msg = (res && res.message) ? res.message : 'Timeout / Unreachable';
+                    cell.html(`
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <span class="diag-badge-unreachable" title="${msg}">
+                                🔴 Timeout / Unreachable
+                            </span>
+                            <button class="btn btn-link btn-xs p-0 text-muted btn-test-ping ms-1" data-ip="${ip}" title="Test Ulang">
+                                <i class="fa-solid fa-rotate-right" style="font-size: 0.7rem;"></i>
+                            </button>
+                        </div>
+                    `);
+                }
+            },
+            error: function (xhr, status, err) {
+                pingResultsMap[ip] = {
+                    status: 'Unreachable',
+                    avg_latency_ms: 'N/A',
+                    packet_loss: '100%',
+                    message: 'Diagnostic Failed (Request Error)'
+                };
+
+                const cell = $(`td.diag-cell[data-ip="${ip}"]`);
+                if (cell.length) {
+                    cell.html(`
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <span class="diag-badge-unreachable" title="Diagnostic Failed">
+                                🔴 Timeout / Unreachable
+                            </span>
+                            <button class="btn btn-link btn-xs p-0 text-muted btn-test-ping ms-1" data-ip="${ip}" title="Test Ulang">
+                                <i class="fa-solid fa-rotate-right" style="font-size: 0.7rem;"></i>
+                            </button>
+                        </div>
+                    `);
+                }
+            }
+        });
     });
 
     // Delegasi handler untuk tombol "Detail Perangkat" pada Popup

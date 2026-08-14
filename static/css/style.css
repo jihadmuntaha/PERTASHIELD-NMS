@@ -355,3 +355,58 @@ body.light-theme .noc-card {
         padding: 3px 8px !important;
     }
 }
+
+/* ==========================================================================
+   Live Device Diagnostic & Instant Ping Styling
+   ========================================================================== */
+.btn-test-ping {
+    font-size: 0.725rem !important;
+    padding: 3px 10px !important;
+    border-radius: 9999px !important;
+    transition: all 0.2s ease-in-out !important;
+    border: 1px solid rgba(14, 165, 233, 0.4) !important;
+    background: rgba(14, 165, 233, 0.1) !important;
+    color: #38bdf8 !important;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.btn-test-ping:hover:not(:disabled) {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 8px rgba(2, 132, 199, 0.4);
+}
+
+.btn-test-ping:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.diag-badge-reachable {
+    background-color: rgba(16, 185, 129, 0.12) !important;
+    color: #10b981 !important;
+    border: 1px solid rgba(16, 185, 129, 0.3) !important;
+    padding: 3px 10px !important;
+    border-radius: 9999px !important;
+    font-size: 0.725rem !important;
+    font-weight: 600 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    white-space: nowrap;
+}
+
+.diag-badge-unreachable {
+    background-color: rgba(239, 68, 68, 0.12) !important;
+    color: #ef4444 !important;
+    border: 1px solid rgba(239, 68, 68, 0.3) !important;
+    padding: 3px 10px !important;
+    border-radius: 9999px !important;
+    font-size: 0.725rem !important;
+    font-weight: 600 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    white-space: nowrap;
+}
+
