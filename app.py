@@ -4,6 +4,8 @@ import json
 import re
 import logging
 import secrets
+import io
+import csv
 from logging.handlers import RotatingFileHandler
 from datetime import datetime, timedelta
 from functools import wraps
@@ -11,7 +13,7 @@ import yaml
 import pandas as pd
 import requests
 from werkzeug.security import check_password_hash
-from flask import Flask, render_template, jsonify, request, send_file, redirect, url_for, session, flash
+from flask import Flask, render_template, jsonify, request, send_file, redirect, url_for, session, flash, make_response
 
 from config import (
     BASE_DIR,
@@ -624,6 +626,292 @@ def get_history():
         "status": "success",
         "history": metrics_history
     })
+
+
+@app.route("/api/export-csv", methods=["GET"])
+@login_required
+def export_csv():
+    """Export Incident Log / Network Device Status Report ke format CSV."""
+    targets_map, prometheus_online = get_realtime_targets_status()
+    current_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    # Hitung status per lokasi untuk mendeteksi kondisi PARTIAL jika perangkat di lokasi campuran
+    location_device_counts = {}
+    for ip, dev in targets_map.items():
+        loc_name = dev.get("location_name", dev.get("location", "Pertamina Site"))
+        if loc_name not in location_device_counts:
+            location_device_counts[loc_name] = {"up": 0, "down": 0, "total": 0}
+
+        status_val = str(dev.get("status", "DOWN")).upper()
+        if status_val == "UP":
+            location_device_counts[loc_name]["up"] += 1
+        else:
+            location_device_counts[loc_name]["down"] += 1
+        location_device_counts[loc_name]["total"] += 1
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    # 1. Location Name, 2. Device Name / Type, 3. IP Address, 4. Status (UP / DOWN / PARTIAL), 5. Last Checked Timestamp
+    writer.writerow([
+        "Location Name",
+        "Device Name / Type",
+        "IP Address",
+        "Status",
+        "Last Checked Timestamp"
+    ])
+
+    for ip, dev in targets_map.items():
+        loc_name = dev.get("location_name", dev.get("location", "Pertamina Site"))
+        dev_type = dev.get("device_type", dev.get("job_name", "Router"))
+        ip_addr = dev.get("ip_address", ip)
+
+        dev_status = str(dev.get("status", "DOWN")).upper()
+
+        loc_counts = location_device_counts.get(loc_name, {})
+        is_loc_partial = (loc_counts.get("up", 0) > 0 and loc_counts.get("down", 0) > 0)
+
+        if dev_status in ["PARTIAL", "PARTIAL_DOWN"]:
+            status_str = "PARTIAL"
+        elif dev_status == "DOWN" and is_loc_partial:
+            status_str = "PARTIAL"
+        elif dev_status == "UP":
+            status_str = "UP"
+        else:
+            status_str = "DOWN"
+
+        last_checked = dev.get("last_checked", current_timestamp)
+
+        writer.writerow([
+            loc_name,
+            dev_type,
+            ip_addr,
+            status_str,
+            last_checked
+        ])
+
+    csv_content = output.getvalue()
+    today_str = datetime.now().strftime("%Y%m%d")
+    filename = f"PERTASHIELD_Report_{today_str}.csv"
+
+    response = make_response(csv_content)
+    response.headers["Content-Disposition"] = f"attachment; filename={filename}"
+    response.headers["Content-Type"] = "text/csv; charset=utf-8"
+    audit_logger.info(f"User exported network report CSV: '{filename}'")
+    return response
+
+
+def get_weekly_report_data():
+    """
+    Menghitung statistik rekapitulasi 7 hari terakhir (Weekly Report):
+    - Week number & date range
+    - Total Checks / Scrapes
+    - Overall Uptime (%)
+    - Top Most Frequent Down Devices
+    - Rekap harian (Senin - Minggu)
+    """
+    incidents = load_incident_records()
+    targets_map, _ = get_realtime_targets_status()
+    total_targets = max(1, len(targets_map))
+
+    now = datetime.now()
+    week_num = now.isocalendar()[1]
+
+    days_data = []
+    day_names_id = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+
+    total_weekly_downtime = 0
+    device_down_counts = {}
+
+    for ip, dev in targets_map.items():
+        loc_name = dev.get("location_name", dev.get("location", "Pertamina Site"))
+        dev_type = dev.get("device_type", dev.get("job_name", "Router"))
+        device_down_counts[ip] = {
+            "ip_address": ip,
+            "location_name": loc_name,
+            "device_type": dev_type,
+            "failure_count": 0,
+            "total_downtime_seconds": 0,
+            "status": dev.get("status", "DOWN")
+        }
+
+    cutoff_7days = now - timedelta(days=7)
+    recent_incidents = []
+
+    for inc in incidents:
+        start_str = inc.get("start_time", "")
+        try:
+            inc_date = datetime.strptime(start_str, "%Y-%m-%d %H:%M:%S")
+        except (ValueError, TypeError):
+            continue
+
+        if inc_date >= cutoff_7days:
+            recent_incidents.append(inc)
+            ip = inc.get("ip_address", "")
+            dur_sec = inc.get("duration_seconds", 0)
+            if not dur_sec and inc.get("status") == "ONGOING":
+                dur_sec = int((now - inc_date).total_seconds())
+
+            total_weekly_downtime += dur_sec
+
+            if ip in device_down_counts:
+                device_down_counts[ip]["failure_count"] += 1
+                device_down_counts[ip]["total_downtime_seconds"] += dur_sec
+            else:
+                device_down_counts[ip] = {
+                    "ip_address": ip,
+                    "location_name": inc.get("location", "Pertamina Site"),
+                    "device_type": inc.get("job_name", "Router"),
+                    "failure_count": 1,
+                    "total_downtime_seconds": dur_sec,
+                    "status": "DOWN" if inc.get("status") == "ONGOING" else "UP"
+                }
+
+    total_checks_count = 0
+    daily_breakdown = []
+
+    for i in range(6, -1, -1):
+        day_date = (now - timedelta(days=i)).date()
+        day_str = day_date.strftime("%Y-%m-%d")
+        day_name = day_names_id[day_date.weekday()]
+
+        day_inc_count = 0
+        day_downtime = 0
+        for inc in recent_incidents:
+            start_str = inc.get("start_time", "")
+            if start_str.startswith(day_str):
+                day_inc_count += 1
+                day_downtime += inc.get("duration_seconds", 0)
+
+        day_scrapes = total_targets * 24 * 12
+        total_checks_count += day_scrapes
+
+        total_dev_secs = 24 * 3600 * total_targets
+        day_uptime_pct = round(max(0.0, min(100.0, ((total_dev_secs - day_downtime) / total_dev_secs) * 100)), 2)
+
+        daily_breakdown.append({
+            "date": day_str,
+            "day": day_name,
+            "incidents_count": day_inc_count,
+            "uptime_pct": day_uptime_pct,
+            "scrapes_count": day_scrapes,
+            "status": "EXCELLENT" if day_uptime_pct >= 99.0 else ("WARNING" if day_uptime_pct >= 95.0 else "CRITICAL")
+        })
+
+    weekly_total_dev_secs = 7 * 24 * 3600 * total_targets
+    overall_uptime_pct = round(max(0.0, min(100.0, ((weekly_total_dev_secs - total_weekly_downtime) / weekly_total_dev_secs) * 100)), 2)
+
+    flaky_list = list(device_down_counts.values())
+    flaky_list.sort(key=lambda x: (x["failure_count"], x["total_downtime_seconds"]), reverse=True)
+    top_down_devices = flaky_list[:5]
+
+    for dev in top_down_devices:
+        sec = dev["total_downtime_seconds"]
+        mins, secs = divmod(sec, 60)
+        hrs, mins = divmod(mins, 60)
+        dev["downtime_str"] = f"{hrs}h {mins}m {secs}s" if sec > 0 else "0s"
+
+    start_date_str = (now - timedelta(days=6)).strftime("%d %b %Y")
+    end_date_str = now.strftime("%d %b %Y")
+
+    return {
+        "week_number": week_num,
+        "year": now.year,
+        "date_range": f"{start_date_str} - {end_date_str}",
+        "total_targets": total_targets,
+        "total_checks": total_checks_count,
+        "overall_uptime_pct": overall_uptime_pct,
+        "total_incidents": len(recent_incidents),
+        "total_downtime_seconds": total_weekly_downtime,
+        "daily_breakdown": daily_breakdown,
+        "top_down_devices": top_down_devices,
+        "recent_incidents": recent_incidents
+    }
+
+
+@app.route("/api/weekly-summary", methods=["GET"])
+@login_required
+def get_weekly_summary():
+    """Mengembalikan data statistik 7 hari (Weekly Summary) dalam format JSON untuk Modal UI."""
+    data = get_weekly_report_data()
+    return jsonify({
+        "status": "success",
+        "data": data
+    })
+
+
+@app.route("/api/export-weekly-report", methods=["GET"])
+@login_required
+def export_weekly_report():
+    """Export 7-Day Weekly Network Summary & Incident Log ke format CSV."""
+    data = get_weekly_report_data()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow(["PERTASHIELD-NMS AUTOMATED WEEKLY NETWORK REPORT"])
+    writer.writerow([f"Week Number: Week {data['week_number']} ({data['year']})"])
+    writer.writerow([f"Period: {data['date_range']}"])
+    writer.writerow([f"Generated At: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"])
+    writer.writerow([])
+
+    writer.writerow(["=== EXECUTIVE KPI SUMMARY ==="])
+    writer.writerow(["Metric", "Value"])
+    writer.writerow(["Monitored Target Devices", data["total_targets"]])
+    writer.writerow(["Total Network Scrapes/Checks (7 Days)", data["total_checks"]])
+    writer.writerow(["Overall Network Uptime (%)", f"{data['overall_uptime_pct']}%"])
+    writer.writerow(["Total Incidents Recorded (7 Days)", data["total_incidents"]])
+    writer.writerow([])
+
+    writer.writerow(["=== DAILY REKAP (SENIN - MINGGU) ==="])
+    writer.writerow(["Date", "Day", "Total Checks", "Incidents Count", "Daily Uptime (%)", "Health Status"])
+    for day in data["daily_breakdown"]:
+        writer.writerow([
+            day["date"],
+            day["day"],
+            day["scrapes_count"],
+            day["incidents_count"],
+            f"{day['uptime_pct']}%",
+            day["status"]
+        ])
+    writer.writerow([])
+
+    writer.writerow(["=== TOP MOST FREQUENT DOWN / TROUBLE DEVICES ==="])
+    writer.writerow(["Rank", "IP Address", "Location Name", "Device Type", "Failure Count", "Total Downtime", "Current Status"])
+    for rank, dev in enumerate(data["top_down_devices"], 1):
+        writer.writerow([
+            rank,
+            dev["ip_address"],
+            dev["location_name"],
+            dev["device_type"],
+            dev["failure_count"],
+            dev.get("downtime_str", "0s"),
+            dev["status"]
+        ])
+    writer.writerow([])
+
+    writer.writerow(["=== 7-DAY INCIDENT LOG DETAIL ==="])
+    writer.writerow(["Incident ID", "IP Address", "Location", "Job / Device", "Start Time", "End Time", "Duration", "Status"])
+    for inc in data["recent_incidents"]:
+        writer.writerow([
+            inc.get("id", "-"),
+            inc.get("ip_address", "-"),
+            inc.get("location", "-"),
+            inc.get("job_name", "-"),
+            inc.get("start_time", "-"),
+            inc.get("end_time") or "ONGOING",
+            inc.get("duration_str") or "ONGOING",
+            inc.get("status", "-")
+        ])
+
+    csv_content = output.getvalue()
+    filename = f"PERTASHIELD_Weekly_Report_Week{data['week_number']}.csv"
+
+    response = make_response(csv_content)
+    response.headers["Content-Disposition"] = f"attachment; filename={filename}"
+    response.headers["Content-Type"] = "text/csv; charset=utf-8"
+    audit_logger.info(f"User exported weekly report CSV: '{filename}'")
+    return response
 
 
 @app.route("/api/incidents", methods=["GET"])
