@@ -22,7 +22,8 @@ from config import (
     PROMETHEUS_URL,
     PROMETHEUS_RELOAD_URL,
     PROMETHEUS_CONFIG_PATH,
-    TELEGRAM_BOT_TOKEN,
+    FONNTE_TOKEN,
+    WHATSAPP_TARGET_NUMBER,
     UPLOAD_FOLDER,
     LOG_FOLDER,
     INCIDENT_LOG_PATH,
@@ -36,6 +37,7 @@ from config import (
     get_stored_admin_hash,
     update_admin_password
 )
+from services.whatsapp_service import check_whatsapp_gateway_health
 
 app = Flask(__name__, template_folder="templates")
 app.secret_key = SECRET_KEY
@@ -240,21 +242,6 @@ def get_all_configured_targets():
         except Exception as e:
             audit_logger.error(f"Error reading prometheus.yml for configured targets: {e}")
     return configured_targets
-
-
-def check_telegram_bot_health() -> bool:
-    """Memeriksa apakah Telegram Bot Token valid & dapat terhubung ke api.telegram.org."""
-    if not TELEGRAM_BOT_TOKEN:
-        return False
-    try:
-        url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/getMe"
-        res = requests.get(url, timeout=3)
-        if res.status_code == 200:
-            data = res.json()
-            return data.get("ok") is True
-    except Exception as e:
-        audit_logger.warning(f"Telegram Bot health check failed: {e}")
-    return False
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -585,7 +572,7 @@ def get_status():
     
     targets_map, prometheus_online = get_realtime_targets_status()
     total_targets = len(targets_map)
-    telegram_bot_online = check_telegram_bot_health()
+    whatsapp_gateway_online = check_whatsapp_gateway_health()
 
     devices = []
     devices_online = sum(1 for dev in targets_map.values() if dev.get("is_online"))
@@ -609,7 +596,7 @@ def get_status():
         "timestamp": full_timestamp,
         "system_health": {
             "prometheus_online": prometheus_online,
-            "telegram_bot_online": telegram_bot_online
+            "whatsapp_gateway_online": whatsapp_gateway_online
         },
         "summary": {
             "total": total_targets,

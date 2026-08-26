@@ -5,3 +5,9 @@ openpyxl
 requests
 pyyaml
 python-dotenv
+httpx
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+apscheduler

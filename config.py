@@ -27,9 +27,12 @@ PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://127.0.0.1:9090/api/v1/query
 PROMETHEUS_RELOAD_URL = os.getenv("PROMETHEUS_RELOAD_URL", "http://127.0.0.1:9090/-/reload")
 PROMETHEUS_CONFIG_PATH = os.getenv("PROMETHEUS_CONFIG_PATH", os.path.join(BASE_DIR, "prometheus.yml"))
 
-# Telegram Bot Integration
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "8900137820:AAHUqYeeDAzz3s_yCfZlZPYOsXtIcxJZos0")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "8819665671")
+# Fonnte WhatsApp Gateway Integration
+FONNTE_TOKEN = os.getenv("FONNTE_TOKEN", "")
+WHATSAPP_TARGET_NUMBER = os.getenv("WHATSAPP_TARGET_NUMBER", "")
+
+# Database Configuration
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{os.path.join(BASE_DIR, 'pertamina_shield.db')}")
 
 # Directories & Log Paths
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")

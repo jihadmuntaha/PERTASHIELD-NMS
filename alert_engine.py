@@ -8,10 +8,13 @@ import requests
 
 from config import (
     PROMETHEUS_URL,
-    TELEGRAM_BOT_TOKEN,
-    TELEGRAM_CHAT_ID,
     LOG_FOLDER,
     INCIDENT_LOG_PATH
+)
+from services.whatsapp_service import (
+    send_problem_alert_sync,
+    send_recovery_alert_sync,
+    send_whatsapp_message_sync
 )
 
 # Setup internal logging to logs/alert_engine.log and console
@@ -125,60 +128,31 @@ def record_incident_end(instance: str):
         save_incidents(incidents)
 
 
-def send_telegram_alert(message: str):
-    """Fungsi enterprise untuk mengirim notifikasi Markdown ke Telegram Bot."""
-    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
-        logger.warning("Telegram Bot Token atau Chat ID belum dikonfigurasi.")
-        return
-
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-    payload = {
-        "chat_id": TELEGRAM_CHAT_ID,
-        "text": message,
-        "parse_mode": "Markdown",
-        "disable_web_page_preview": True
-    }
-    
-    try:
-        response = requests.post(url, json=payload, timeout=8)
-        if response.status_code == 200:
-            logger.info("Notifikasi Telegram berhasil terkirim.")
-        else:
-            logger.error(f"Gagal mengirim notifikasi Telegram (HTTP {response.status_code}): {response.text}")
-    except Exception as e:
-        logger.error(f"Exception terjadi saat menghubungi Telegram API: {e}")
-
-
 def send_prometheus_offline_alert(current_time_str: str):
-    """Mengirim alert darurat ke Telegram bahwa Server Prometheus Terputus/Mati dan menandai seluruh device UP menjadi DOWN."""
+    """Mengirim alert darurat ke WhatsApp bahwa Server Prometheus Terputus/Mati dan menandai seluruh device UP menjadi DOWN."""
     global device_states
-    msg = (
-        f"*[PERTASHIELD-NMS ALERT] Prometheus Server Offline!*\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"⚠️ *Status:* SERVER PROMETHEUS MATI / UNREACHABLE\n"
-        f"🖥️ *Detail:* Layanan pemantauan utama terputus. Seluruh target jaringan ditandai DOWN!\n"
-        f"⏰ *Waktu:* `{current_time_str}`"
+    logger.error("[CRITICAL ALERT] Sending Prometheus Server Offline Alert to WhatsApp.")
+    
+    send_problem_alert_sync(
+        service_name="Prometheus Monitoring Engine Server",
+        target_url=PROMETHEUS_URL,
+        error_detail="SERVER PROMETHEUS MATI / UNREACHABLE"
     )
-    logger.error("[CRITICAL ALERT] Sending Prometheus Server Offline Alert to Telegram.")
-    send_telegram_alert(msg)
 
     # Transisi semua perangkat yang tadinya UP menjadi DOWN & catat insiden
     for instance, status in list(device_states.items()):
         if status == 1:
             device_states[instance] = 0
             record_incident_start(instance, "prometheus_system", "Pertamina NOC")
-            dev_msg = (
-                f"*[PERTASHIELD-NMS ALERT]*\n"
-                f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                f"🖥️ *Target IP:* `{instance}`\n"
-                f"❌ *Status:* DOWN (Koneksi Pemantauan Terputus)\n"
-                f"⏰ *Waktu:* `{current_time_str}`"
+            send_problem_alert_sync(
+                service_name=f"Perangkat Target ({instance})",
+                target_url=instance,
+                error_detail="DOWN (Koneksi Pemantauan Terputus)"
             )
-            send_telegram_alert(dev_msg)
 
 
 def check_prometheus():
-    """Melakukan polling ke Prometheus API dan memproses logika notifikasi Telegram + Incident History."""
+    """Melakukan polling ke Prometheus API dan memproses logika notifikasi WhatsApp + Incident History."""
     global last_states, device_states, prometheus_online_state
     current_time = time.strftime('%Y-%m-%d %H:%M:%S')
     
@@ -204,15 +178,12 @@ def check_prometheus():
         # Jika sebelumnya Prometheus offline, kirim alert recovery bahwa Prometheus Server online kembali
         if not prometheus_online_state:
             prometheus_online_state = True
-            msg = (
-                f"✅ *[PERTASHIELD-NMS RECOVERY]*\n"
-                f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                f"🟢 *Status:* Prometheus Engine Service Active\n"
-                f"🖥️ *Detail:* Pemantauan jaringan Pertamina pulih & beroperasi normal.\n"
-                f"⏰ *Waktu:* `{current_time}`"
-            )
             logger.info("[RECOVERY] Prometheus Engine Server is online again.")
-            send_telegram_alert(msg)
+            send_recovery_alert_sync(
+                service_name="Prometheus Monitoring Engine Server",
+                target_url=PROMETHEUS_URL,
+                recovery_time=current_time
+            )
 
         results = data.get("data", {}).get("result", [])
 
@@ -227,23 +198,19 @@ def check_prometheus():
             instance = metric.get("instance", "Unknown Target")
             job = metric.get("job", "Unknown Job")
             location = metric.get("location", metric.get("regional", "Pertamina Network"))
+            service_label = f"{job} - {instance} ({location})"
 
             # DETEKSI AWAL: Saat service pertama kali dijalankan & target bernilai DOWN (0)
             if instance not in last_states:
                 last_states[instance] = value
                 if value == 0:
                     record_incident_start(instance, job, location)
-                    msg = (
-                        f"*[PERTASHIELD-NMS ALERT]*\n"
-                        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                        f"🖥️ *Target IP:* `{instance}`\n"
-                        f"🏷️ *Job Group:* `{job}`\n"
-                        f"📍 *Lokasi:* `{location}`\n"
-                        f"⚠️ *Status:* DOWN (Terputus saat Service Inisialisasi)\n"
-                        f"⏰ *Waktu:* `{current_time}`"
-                    )
                     logger.warning(f"[INITIAL DOWN] Perangkat {instance} terdeteksi DOWN pada inisialisasi.")
-                    send_telegram_alert(msg)
+                    send_problem_alert_sync(
+                        service_name=service_label,
+                        target_url=instance,
+                        error_detail="DOWN (Terputus saat Service Inisialisasi)"
+                    )
                 continue
 
             previous_status = last_states[instance]
@@ -251,32 +218,22 @@ def check_prometheus():
             # Transition 1 -> 0 (ALERT: UP -> DOWN)
             if previous_status == 1 and value == 0:
                 record_incident_start(instance, job, location)
-                msg = (
-                    f"*[PERTASHIELD-NMS ALERT]*\n"
-                    f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                    f"🖥️ *Target IP:* `{instance}`\n"
-                    f"🏷️ *Job Group:* `{job}`\n"
-                    f"📍 *Lokasi:* `{location}`\n"
-                    f"❌ *Status:* DOWN / Terputus\n"
-                    f"⏰ *Waktu:* `{current_time}`"
-                )
                 logger.warning(f"[ALERT NETWORK DOWN] {instance} ({job}) berubah dari UP ke DOWN!")
-                send_telegram_alert(msg)
+                send_problem_alert_sync(
+                    service_name=service_label,
+                    target_url=instance,
+                    error_detail="DOWN / Terputus"
+                )
 
             # Transition 0 -> 1 (RECOVERY: DOWN -> UP)
             elif previous_status == 0 and value == 1:
                 record_incident_end(instance)
-                msg = (
-                    f"✅ *[PERTASHIELD-NMS RECOVERY]*\n"
-                    f"━━━━━━━━━━━━━━━━━━━━━━\n"
-                    f"🖥️ *Target IP:* `{instance}`\n"
-                    f"🏷️ *Job Group:* `{job}`\n"
-                    f"📍 *Lokasi:* `{location}`\n"
-                    f"🟢 *Status:* UP / Normal Kembali\n"
-                    f"⏰ *Waktu:* `{current_time}`"
-                )
                 logger.info(f"[RECOVERY NETWORK] {instance} ({job}) pulih kembali ke status UP!")
-                send_telegram_alert(msg)
+                send_recovery_alert_sync(
+                    service_name=service_label,
+                    target_url=instance,
+                    recovery_time=current_time
+                )
 
             # Update status tersimpan
             last_states[instance] = value
@@ -296,14 +253,14 @@ def main():
     logger.info(f"Connecting to Prometheus: {PROMETHEUS_URL}")
     logger.info("=" * 60)
 
-    # Kirim notifikasi startup service ke Telegram
+    # Kirim notifikasi startup service ke WhatsApp
     startup_msg = (
-        "*PERTASHIELD-NMS Monitoring Service Online*\n"
+        "🚀 *PERTASHIELD-NMS Monitoring Service Online*\n"
         "━━━━━━━━━━━━━━━━━━━━━━\n"
-        "Status: Active & Monitoring Target Network.\n"
-        f"Waktu Boot: `{time.strftime('%Y-%m-%d %H:%M:%S')}`"
+        "📌 *Status:* Active & Monitoring Target Network.\n"
+        f"⏰ *Waktu Boot:* `{time.strftime('%Y-%m-%d %H:%M:%S')}`"
     )
-    send_telegram_alert(startup_msg)
+    send_whatsapp_message_sync(startup_msg)
 
     while True:
         try:

@@ -447,10 +447,10 @@
                     <span class="small fw-bold">Prometheus: <span id="prom-status-text" class="text-success">CHECKING...</span></span>
                 </div>
 
-                <!-- Telegram Bot Status Badge -->
+                <!-- WhatsApp Gateway Status Badge -->
                 <div class="d-flex align-items-center gap-2 px-3 py-1 bg-black bg-opacity-30 rounded-pill border border-white border-opacity-20 text-white">
-                    <span id="telegram-indicator" class="pulse-dot pulse-dot-green"></span>
-                    <span class="small fw-bold">Telegram Bot: <span id="telegram-status-text" class="text-success">CHECKING...</span></span>
+                    <span id="whatsapp-indicator" class="pulse-dot pulse-dot-green"></span>
+                    <span class="small fw-bold">WhatsApp Gateway: <span id="whatsapp-status-text" class="text-success">CHECKING...</span></span>
                 </div>
 
                 <!-- Theme Toggle Button -->
@@ -582,12 +582,12 @@
                             $('#prom-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
                         }
 
-                        if (res.system_health.telegram_bot_online) {
-                            $('#telegram-indicator').removeClass('pulse-dot-red').addClass('pulse-dot-green');
-                            $('#telegram-status-text').text('ONLINE').removeClass('text-danger').addClass('text-success');
+                        if (res.system_health.whatsapp_gateway_online) {
+                            $('#whatsapp-indicator').removeClass('pulse-dot-red').addClass('pulse-dot-green');
+                            $('#whatsapp-status-text').text('ONLINE').removeClass('text-danger').addClass('text-success');
                         } else {
-                            $('#telegram-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
-                            $('#telegram-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
+                            $('#whatsapp-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+                            $('#whatsapp-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
                         }
 
                         // Trigger dynamic tab title alert
@@ -599,8 +599,8 @@
                 error: function () {
                     $('#prom-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
                     $('#prom-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
-                    $('#telegram-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
-                    $('#telegram-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
+                    $('#whatsapp-indicator').removeClass('pulse-dot-green').addClass('pulse-dot-red');
+                    $('#whatsapp-status-text').text('OFFLINE').removeClass('text-success').addClass('text-danger');
                     window.updateTabTitleStatus(true);
                 }
             });

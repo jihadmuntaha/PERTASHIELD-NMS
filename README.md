@@ -11,13 +11,13 @@ project_monitoring/
 │
 ├── app.py                      # Flask Application API & Excel Target Importer
 ├── waitress_server.py          # WSGI Production Server untuk Windows Server Environment
-├── alert_engine.py             # Background Monitoring Engine & Notifikasi Telegram
+├── alert_engine.py             # Background Monitoring Engine & Notifikasi WhatsApp (Fonnte)
 ├── prometheus.yml              # Prometheus Scrape & Target Configuration
 ├── config.py                   # Centralized Environment Configuration & Directory Init
-├── .env.example                # Template Environment Variables (Token, Port, Path)
+├── .env.example                # Template Environment Variables (Token Fonnte, Target WA, Port)
 ├── uploads/                    # Directory upload sementara untuk Excel/CSV (Auto-created)
 ├── logs/                       # Production Audit & System Logs (Auto-created)
-│   ├── alert_engine.log        # Log aktivitas deteksi & notifikasi Telegram
+│   ├── alert_engine.log        # Log aktivitas deteksi & notifikasi WhatsApp
 │   └── audit.log               # Audit log pengunggahan file target IP
 ├── templates/
 │   └── index.html              # Modern Enterprise Dark NOC Dashboard UI
@@ -48,7 +48,7 @@ project_monitoring/
    ```powershell
    pip install -r requirements.txt
    ```
-4. Salin file `.env.example` menjadi `.env` lalu sesuaikan konfigurasi Token Telegram & Port jika diperlukan:
+4. Salin file `.env.example` menjadi `.env` lalu sesuaikan konfigurasi `FONNTE_TOKEN` & `WHATSAPP_TARGET_NUMBER`:
    ```powershell
    copy .env.example .env
    ```
@@ -90,9 +90,9 @@ nssm start WaitressWebServer
 
 ---
 
-### Langkah 4: Registrasi Monitoring & Telegram Alert Engine sebagai Windows Service
+### Langkah 4: Registrasi Monitoring & WhatsApp Alert Engine sebagai Windows Service
 
-Background Worker memantau Prometheus API setiap 5 detik dan mengirimkan notifikasi Telegram secara real-time.
+Background Worker memantau Prometheus API dan mengirimkan notifikasi WhatsApp (Fonnte API Gateway) secara real-time.
 
 Jalankan perintah PowerShell Admin berikut untuk memasang **Service 3: AlertEngineService**:
 
@@ -129,7 +129,6 @@ Buka Browser dan akses NOC Control Center Dashboard pada:
    - Header Wajib: `IP_ADDRESS` (Header Opsional: `JOB_NAME`, `LOCATION`).
    - Pengunggahan file otomatis meregenerasi `prometheus.yml`, mempertahankan job internal `prometheus`, lalu memicu HTTP POST `http://127.0.0.1:9090/-/reload`.
    - Jejak audit tersimpan otomatis pada file `logs/audit.log`.
-3. **Notifikasi Telegram Presisi**:
-   - `🚨 [DETEKSI AWAL] Perangkat Down`: Notifikasi pertama kali saat service start jika ada perangkat DOWN.
-   - `🚨 [ALERT] Network Interrupted`: Terpemicu saat status perangkat berubah dari `UP (1)` ke `DOWN (0)`.
-   - `✅ [RECOVERY] Network Restored`: Terpemicu saat status perangkat pulih dari `DOWN (0)` kembali ke `UP (1)`.
+3. **Notifikasi WhatsApp (Fonnte Gateway) Presisi**:
+   - `🚨 [PERTAMINA SHIELD ALERT]`: Notifikasi real-time saat terjadi insiden/downtime perangkat.
+   - `✅ [PERTAMINA SHIELD RECOVERY]`: Notifikasi pemulihan saat perangkat kembali ONLINE.

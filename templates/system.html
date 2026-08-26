@@ -31,25 +31,25 @@
         </div>
     </div>
 
-    <!-- Telegram Bot Card -->
+    <!-- WhatsApp Gateway Card -->
     <div class="col-12 col-md-4">
         <div class="noc-card p-4 h-100">
             <div class="d-flex align-items-center justify-content-between mb-3">
-                <div class="p-3 rounded-3 fs-3" style="background: rgba(2, 132, 199, 0.12); color: #0284c7;">
-                    <i class="fa-paper-plane fa-solid"></i>
+                <div class="p-3 rounded-3 fs-3" style="background: rgba(37, 211, 102, 0.12); color: #25D366;">
+                    <i class="fa-brands fa-whatsapp"></i>
                 </div>
-                <span id="telegram-card-badge" class="badge bg-success px-3 py-2 fw-bold">ONLINE</span>
+                <span id="whatsapp-card-badge" class="badge bg-success px-3 py-2 fw-bold">ONLINE</span>
             </div>
-            <h6 class="card-title-text fs-6 mb-1">Telegram Bot Alert Service</h6>
-            <div class="card-sub-text small mb-3">Instant Incident Notification Engine</div>
+            <h6 class="card-title-text fs-6 mb-1">WhatsApp Notifier Gateway</h6>
+            <div class="card-sub-text small mb-3">Fonnte API Notification Engine</div>
             <div class="border-top pt-3 code-font small card-sub-text">
                 <div class="d-flex justify-content-between mb-1">
-                    <span>Bot API:</span>
-                    <strong class="text-info">api.telegram.org</strong>
+                    <span>Gateway Endpoint:</span>
+                    <strong class="text-info">api.fonnte.com</strong>
                 </div>
                 <div class="d-flex justify-content-between">
-                    <span>Target Chat ID:</span>
-                    <strong class="card-title-text">8819665671</strong>
+                    <span>Provider:</span>
+                    <strong class="card-title-text">Fonnte API Gateway</strong>
                 </div>
             </div>
         </div>
@@ -95,7 +95,7 @@
                 <div class="d-flex align-items-center gap-2">
                     <select id="log-select" class="search-input form-control-sm">
                         <option value="audit">Audit Log (Audit Upload Target List)</option>
-                        <option value="alert_engine">Alert Engine Log (Alert & Telegram Logs)</option>
+                        <option value="alert_engine">Alert Engine Log (Alert & WhatsApp Logs)</option>
                     </select>
                     <button id="btn-refresh-log" class="btn btn-sm btn-outline-primary fw-bold rounded-2">
                         <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh Log
@@ -127,10 +127,10 @@
                         $('#prom-card-badge').removeClass('bg-success').addClass('bg-danger').text('OFFLINE');
                     }
 
-                    if (res.system_health.telegram_bot_online) {
-                        $('#telegram-card-badge').removeClass('bg-danger').addClass('bg-success').text('ONLINE');
+                    if (res.system_health.whatsapp_gateway_online) {
+                        $('#whatsapp-card-badge').removeClass('bg-danger').addClass('bg-success').text('ONLINE');
                     } else {
-                        $('#telegram-card-badge').removeClass('bg-success').addClass('bg-danger').text('OFFLINE');
+                        $('#whatsapp-card-badge').removeClass('bg-success').addClass('bg-danger').text('OFFLINE');
                     }
                 }
             }
