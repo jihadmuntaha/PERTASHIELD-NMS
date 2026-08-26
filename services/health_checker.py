@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 # Safe import for APScheduler
 try:
+    # pyrefly: ignore [missing-import]
     from apscheduler.schedulers.asyncio import AsyncIOScheduler
     HAS_APSCHEDULER = True
 except Exception:
