@@ -1,0 +1,819 @@
+{% extends "base.html" %}
+
+{% block title %}Pertamina Shield - Network Operations Center (NOC){% endblock %}
+
+{% block page_title %}<i class="fa-solid fa-shield-halved text-danger me-2"></i> Network Operations Center (NOC){% endblock %}
+
+{% block page_header_actions %}
+<div class="d-flex align-items-center gap-2">
+    <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-30 code-font px-3 py-1-5">
+        <i class="fa-solid fa-signal me-1 pulse-dot pulse-dot-green"></i> Auto-Refresh: <span id="auto-refresh-timer">15s</span>
+    </span>
+    <button id="btn-manual-refresh" class="btn btn-sm btn-outline-light rounded-pill px-3 py-1-5 fw-semibold d-inline-flex align-items-center gap-2" onclick="refreshAllData()" title="Refresh Data Monitoring">
+        <i class="fa-solid fa-rotate text-warning" id="refresh-icon"></i>
+        <span>Refresh Data</span>
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- NOC COMMAND CENTER HEADER BANNER -->
+<div class="mb-4">
+    <div class="alert alert-primary d-flex flex-wrap align-items-center justify-content-between p-3 border border-primary border-opacity-20 rounded-3 shadow-sm mb-0" style="background: var(--sidebar-brand-bg);">
+        <div class="d-flex align-items-center gap-3">
+            <div class="p-2-5 rounded-3 d-flex align-items-center justify-content-center" style="background: rgba(0, 91, 170, 0.15); width: 48px; height: 48px;">
+                <i class="fa-solid fa-shield-halved text-primary fs-3"></i>
+            </div>
+            <div>
+                <h5 class="mb-0 fw-extrabold card-title-text d-flex align-items-center gap-2">
+                    Pertamina Shield - Network Operations Center (NOC)
+                </h5>
+                <small class="card-sub-text">Realtime Centralized Command Center & Endpoint Health Monitoring</small>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 mt-2 mt-sm-0">
+            <button class="btn btn-outline-success btn-sm rounded-pill px-3 py-2 fw-bold d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#importServiceModal">
+                <i class="fa-solid fa-file-excel"></i> Import CSV/Excel
+            </button>
+            <button class="btn btn-primary btn-sm rounded-pill px-3 py-2 fw-bold d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#addServiceModal">
+                <i class="fa-solid fa-plus-circle"></i> Tambah Target Baru
+            </button>
+        </div>
+    </div>
+</div>
+<!-- 4 METRICS OVERVIEW CARDS -->
+<div class="row g-3 mb-4">
+    <!-- Card 1: Total Endpoints -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="noc-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-uppercase card-sub-text fw-bold code-font" style="font-size: 0.75rem; letter-spacing: 1px;">Total Endpoints</span>
+                    <h2 class="fw-extrabold my-1 card-title-text" id="stat-total-services">0</h2>
+                    <span class="small card-sub-text"><i class="fa-solid fa-server me-1 text-primary"></i> Target Terdaftar</span>
+                </div>
+                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(0, 91, 170, 0.15); width: 56px; height: 56px;">
+                    <i class="fa-solid fa-network-wired text-primary fs-3"></i>
+                </div>
+            </div>
+            <div class="progress mt-3" style="height: 4px; background: rgba(0, 91, 170, 0.1);">
+                <div class="progress-bar bg-primary" style="width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2: Services UP -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="noc-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-uppercase card-sub-text fw-bold code-font" style="font-size: 0.75rem; letter-spacing: 1px;">Services UP</span>
+                    <h2 class="fw-extrabold my-1 text-success" id="stat-services-up">0</h2>
+                    <span class="small card-sub-text"><i class="fa-solid fa-circle-check me-1 text-success"></i> Status Operational</span>
+                </div>
+                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(16, 185, 129, 0.15); width: 56px; height: 56px;">
+                    <i class="fa-solid fa-circle-check text-success fs-3"></i>
+                </div>
+            </div>
+            <div class="progress mt-3" style="height: 4px; background: rgba(16, 185, 129, 0.1);">
+                <div class="progress-bar bg-success" id="up-progress-bar" style="width: 0%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 3: Services DOWN -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="noc-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-uppercase card-sub-text fw-bold code-font" style="font-size: 0.75rem; letter-spacing: 1px;">Services DOWN</span>
+                    <h2 class="fw-extrabold my-1 text-danger" id="stat-services-down">0</h2>
+                    <span class="small card-sub-text"><i class="fa-solid fa-triangle-exclamation me-1 text-danger"></i> Membutuhkan Tindakan</span>
+                </div>
+                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(237, 28, 36, 0.15); width: 56px; height: 56px;">
+                    <i class="fa-solid fa-circle-xmark text-danger fs-3"></i>
+                </div>
+            </div>
+            <div class="progress mt-3" style="height: 4px; background: rgba(237, 28, 36, 0.1);">
+                <div class="progress-bar bg-danger" id="down-progress-bar" style="width: 0%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 4: Avg Latency -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="noc-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-uppercase card-sub-text fw-bold code-font" style="font-size: 0.75rem; letter-spacing: 1px;">Avg Latency</span>
+                    <h2 class="fw-extrabold my-1 text-warning" id="stat-avg-latency">0.0 ms</h2>
+                    <span class="small card-sub-text"><i class="fa-solid fa-bolt me-1 text-warning"></i> Rata-rata Respons</span>
+                </div>
+                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(245, 158, 11, 0.15); width: 56px; height: 56px;">
+                    <i class="fa-solid fa-gauge-high text-warning fs-3"></i>
+                </div>
+            </div>
+            <div class="progress mt-3" style="height: 4px; background: rgba(245, 158, 11, 0.1);">
+                <div class="progress-bar bg-warning" style="width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LIVE SERVICES MANAGEMENT CARD -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="noc-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h5 class="card-title-text mb-1 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-list-check text-primary"></i> Daftar Live Services Monitoring
+                    </h5>
+                    <small class="card-sub-text">Kelola endpoint target pemantauan, interval check, serta status kesehatan real-time</small>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="text" id="service-search" class="search-input form-control-sm" placeholder="Cari nama / URL target..." style="min-width: 220px;">
+                    <select id="service-status-filter" class="search-input form-control-sm">
+                        <option value="ALL">Semua Status</option>
+                        <option value="UP">Hanya UP</option>
+                        <option value="DOWN">Hanya DOWN</option>
+                        <option value="UNKNOWN">Hanya UNKNOWN</option>
+                    </select>
+                    <button class="btn btn-outline-success btn-sm rounded-3 px-3 fw-bold d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#importServiceModal">
+                        <i class="fa-solid fa-file-excel"></i> Import CSV/Excel
+                    </button>
+                    <button class="btn btn-primary btn-sm rounded-3 px-3 fw-bold d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#addServiceModal">
+                        <i class="fa-solid fa-plus"></i> Tambah Target Baru
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <div class="table-responsive rounded-3 border" style="max-height: 480px; overflow-y: auto;">
+                <table class="table noc-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Nama Layanan</th>
+                            <th>URL Target</th>
+                            <th>Tipe Check</th>
+                            <th class="text-end">Latensi (ms)</th>
+                            <th class="text-center">Status</th>
+                            <th>Terakhir Dicek</th>
+                            <th class="text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="live-services-body">
+                        <tr>
+                            <td colspan="7" class="text-center py-4 card-sub-text">
+                                <i class="fa-solid fa-spinner fa-spin me-2 fs-5"></i> Memuat data target monitoring...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INCIDENT LOGS HISTORY CARD -->
+<div class="row">
+    <div class="col-12">
+        <div class="noc-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h5 class="card-title-text mb-1 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-danger"></i> Riwayat Gangguan (Incident Logs)
+                    </h5>
+                    <small class="card-sub-text">Catatan histori insiden problem & recovery serta notifikasi alert WhatsApp</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <select id="incident-status-filter" class="search-input form-control-sm">
+                        <option value="ALL">Semua Tipe Log</option>
+                        <option value="PROBLEM">Hanya PROBLEM</option>
+                        <option value="RECOVERY">Hanya RECOVERY</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Incident Table Container -->
+            <div class="table-responsive rounded-3 border" style="max-height: 420px; overflow-y: auto;">
+                <table class="table noc-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Waktu Insiden</th>
+                            <th>Nama Layanan</th>
+                            <th class="text-center">Status Log</th>
+                            <th>Pesan Error / Latency</th>
+                            <th class="text-center">Alert WA</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incident-logs-body">
+                        <tr>
+                            <td colspan="5" class="text-center py-4 card-sub-text">
+                                <i class="fa-solid fa-spinner fa-spin me-2 fs-5"></i> Memuat riwayat log insiden...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: TAMBAH TARGET MONITORING BARU -->
+<div class="modal fade" id="addServiceModal" tabindex="-1" aria-labelledby="addServiceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content noc-card border-primary" style="background: var(--bg-card);">
+            <div class="modal-header border-bottom border-secondary border-opacity-25">
+                <h5 class="modal-title card-title-text fw-extrabold d-flex align-items-center gap-2" id="addServiceModalLabel">
+                    <i class="fa-solid fa-plus-circle text-primary"></i> Tambah Target Monitoring Baru
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="add-service-form" onsubmit="handleCreateService(event)">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="add_name" class="form-label card-title-text fw-bold small">Nama Service / Target</label>
+                        <input type="text" class="form-control search-input" id="add_name" placeholder="Contoh: Pertamina Core API Gateway" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="add_target_url" class="form-label card-title-text fw-bold small">Target URL / Endpoint</label>
+                        <input type="url" class="form-control search-input code-font" id="add_target_url" placeholder="http://10.10.1.1:8000/health" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="add_check_type" class="form-label card-title-text fw-bold small">Tipe Check</label>
+                            <select class="form-select search-input" id="add_check_type">
+                                <option value="HTTP" selected>HTTP / HTTPS</option>
+                                <option value="PING">PING (ICMP)</option>
+                                <option value="TCP">TCP Port</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="add_interval_seconds" class="form-label card-title-text fw-bold small">Interval (Detik)</label>
+                            <input type="number" class="form-control search-input" id="add_interval_seconds" value="30" min="5" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="add_expected_status_code" class="form-label card-title-text fw-bold small">Expected Status Code</label>
+                            <input type="number" class="form-control search-input" id="add_expected_status_code" value="200" required>
+                        </div>
+                        <div class="col-6">
+                            <label for="add_timeout_seconds" class="form-label card-title-text fw-bold small">Timeout (Detik)</label>
+                            <input type="number" step="0.5" class="form-control search-input" id="add_timeout_seconds" value="5.0" min="0.5" required>
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="add_is_active" checked>
+                        <label class="form-check-input-label card-title-text fw-bold small" for="add_is_active">Aktifkan Pemantauan Segera</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-3 px-4 fw-bold" id="btn-save-add">
+                        <i class="fa-solid fa-save me-1"></i> Simpan Target
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: EDIT TARGET MONITORING -->
+<div class="modal fade" id="editServiceModal" tabindex="-1" aria-labelledby="editServiceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content noc-card border-info" style="background: var(--bg-card);">
+            <div class="modal-header border-bottom border-secondary border-opacity-25">
+                <h5 class="modal-title card-title-text fw-extrabold d-flex align-items-center gap-2" id="editServiceModalLabel">
+                    <i class="fa-solid fa-pen-to-square text-info"></i> Edit Konfigurasi Target Monitoring
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="edit-service-form" onsubmit="handleUpdateService(event)">
+                <input type="hidden" id="edit_service_id">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="edit_name" class="form-label card-title-text fw-bold small">Nama Service / Target</label>
+                        <input type="text" class="form-control search-input" id="edit_name" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="edit_target_url" class="form-label card-title-text fw-bold small">Target URL / Endpoint</label>
+                        <input type="url" class="form-control search-input code-font" id="edit_target_url" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="edit_check_type" class="form-label card-title-text fw-bold small">Tipe Check</label>
+                            <select class="form-select search-input" id="edit_check_type">
+                                <option value="HTTP">HTTP / HTTPS</option>
+                                <option value="PING">PING (ICMP)</option>
+                                <option value="TCP">TCP Port</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="edit_interval_seconds" class="form-label card-title-text fw-bold small">Interval (Detik)</label>
+                            <input type="number" class="form-control search-input" id="edit_interval_seconds" min="5" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="edit_expected_status_code" class="form-label card-title-text fw-bold small">Expected Code</label>
+                            <input type="number" class="form-control search-input" id="edit_expected_status_code" required>
+                        </div>
+                        <div class="col-6">
+                            <label for="edit_timeout_seconds" class="form-label card-title-text fw-bold small">Timeout (Detik)</label>
+                            <input type="number" step="0.5" class="form-control search-input" id="edit_timeout_seconds" min="0.5" required>
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="edit_is_active">
+                        <label class="form-check-input-label card-title-text fw-bold small" for="edit_is_active">Status Pemantauan Aktif</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-info text-white btn-sm rounded-3 px-4 fw-bold" id="btn-save-edit">
+                        <i class="fa-solid fa-check me-1"></i> Update Target
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+<!-- MODAL: BULK IMPORT TARGET MONITORING VIA CSV & EXCEL -->
+<div class="modal fade" id="importServiceModal" tabindex="-1" aria-labelledby="importServiceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content noc-card border-success" style="background: var(--bg-card);">
+            <div class="modal-header border-bottom border-secondary border-opacity-25">
+                <h5 class="modal-title card-title-text fw-extrabold d-flex align-items-center gap-2" id="importServiceModalLabel">
+                    <i class="fa-solid fa-file-excel text-success"></i> Bulk Import Target Monitoring (CSV / Excel)
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="import-service-form" onsubmit="handleImportServices(event)">
+                <div class="modal-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="card-sub-text small">Upload file target massal format <code>.csv</code> atau <code>.xlsx</code></span>
+                        <a href="/api/v1/services/template" class="btn btn-sm btn-outline-info rounded-pill px-3 py-1 fw-bold small" download>
+                            <i class="fa-solid fa-download me-1"></i> Download Template CSV
+                        </a>
+                    </div>
+
+                    <!-- Dropzone -->
+                    <div class="border-2 border-dashed border-secondary border-opacity-50 rounded-3 p-4 text-center cursor-pointer mb-3" 
+                         id="import-dropzone" 
+                         style="background: rgba(16, 185, 129, 0.04); border-style: dashed !important;"
+                         onclick="document.getElementById('import_file_input').click()">
+                        <i class="fa-solid fa-cloud-arrow-up fs-1 text-success mb-2 d-block"></i>
+                        <h6 class="fw-bold card-title-text mb-1">Klik atau Drag & Drop File CSV / Excel Di Sini</h6>
+                        <small class="card-sub-text d-block">Mendukung format .csv, .xlsx, .xls</small>
+                        <input type="file" id="import_file_input" accept=".csv, .xlsx, .xls" class="d-none" onchange="previewImportFile(this)">
+                    </div>
+
+                    <!-- File Preview Badge -->
+                    <div id="import-file-preview" class="alert alert-success d-none py-2 px-3 align-items-center justify-content-between mb-3 rounded-3">
+                        <div class="d-flex align-items-center gap-2 overflow-hidden">
+                            <i class="fa-solid fa-file-csv text-success fs-5 flex-shrink-0"></i>
+                            <div class="text-truncate">
+                                <span class="fw-bold code-font text-success small" id="preview-filename">filename.csv</span>
+                                <small class="text-muted d-block" id="preview-filesize">0 KB</small>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white ms-2" onclick="clearImportFile()"></button>
+                    </div>
+
+                    <!-- Import Result Log Container -->
+                    <div id="import-result-alert" class="d-none mt-3"></div>
+                </div>
+                <div class="modal-footer border-top border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-success text-white btn-sm rounded-3 px-4 fw-bold" id="btn-submit-import">
+                        <i class="fa-solid fa-file-import me-1" id="import-spin-icon"></i> Proses Import File
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let rawServices = [];
+    let rawIncidents = [];
+    let countdownSec = 15;
+    let timerInterval = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        refreshAllData();
+
+        // Register filter listeners
+        document.getElementById('service-search').addEventListener('input', renderServicesTable);
+        document.getElementById('service-status-filter').addEventListener('change', renderServicesTable);
+        document.getElementById('incident-status-filter').addEventListener('change', renderIncidentsTable);
+
+        // Auto refresh countdown timer
+        timerInterval = setInterval(() => {
+            countdownSec--;
+            const timerElem = document.getElementById('auto-refresh-timer');
+            if (timerElem) timerElem.innerText = countdownSec + 's';
+            
+            if (countdownSec <= 0) {
+                countdownSec = 15;
+                refreshAllData(true);
+            }
+        }, 1000);
+    });
+
+    async function refreshAllData(isSilent = false) {
+        const icon = document.getElementById('refresh-icon');
+        if (!isSilent && icon) icon.classList.add('fa-spin');
+
+        try {
+            await Promise.all([
+                fetchStats(),
+                fetchServices(),
+                fetchIncidents()
+            ]);
+        } catch (err) {
+            console.error('Error refreshing NOC data:', err);
+        } finally {
+            if (!isSilent && icon) icon.classList.remove('fa-spin');
+            countdownSec = 15;
+        }
+    }
+
+    async function fetchStats() {
+        const res = await fetch('/api/v1/stats');
+        if (!res.ok) return;
+        const data = await res.json();
+
+        document.getElementById('stat-total-services').innerText = data.total_services;
+        document.getElementById('stat-services-up').innerText = data.total_up;
+        document.getElementById('stat-services-down').innerText = data.total_down;
+        document.getElementById('stat-avg-latency').innerText = data.avg_response_time_ms.toFixed(1) + ' ms';
+
+        const total = data.total_services || 1;
+        const upPct = Math.round((data.total_up / total) * 100);
+        const downPct = Math.round((data.total_down / total) * 100);
+
+        document.getElementById('up-progress-bar').style.width = upPct + '%';
+        document.getElementById('down-progress-bar').style.width = downPct + '%';
+    }
+
+    async function fetchServices() {
+        const res = await fetch('/api/v1/services');
+        if (!res.ok) return;
+        rawServices = await res.json();
+        renderServicesTable();
+    }
+
+    function renderServicesTable() {
+        const search = document.getElementById('service-search').value.toLowerCase().trim();
+        const statusFilter = document.getElementById('service-status-filter').value;
+        const tbody = document.getElementById('live-services-body');
+
+        const filtered = rawServices.filter(svc => {
+            const matchSearch = svc.name.toLowerCase().includes(search) || svc.target_url.toLowerCase().includes(search);
+            const matchStatus = (statusFilter === 'ALL') || (svc.current_status === statusFilter);
+            return matchSearch && matchStatus;
+        });
+
+        tbody.innerHTML = '';
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center py-4 card-sub-text">
+                        <i class="fa-solid fa-folder-open me-2 fs-4 d-block mb-2 text-primary"></i>
+                        Tidak ada target monitoring yang sesuai.
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        filtered.forEach(svc => {
+            const isUp = svc.current_status === 'UP';
+            const isDown = svc.current_status === 'DOWN';
+
+            let badgeHtml = '';
+            if (isUp) {
+                badgeHtml = `<span class="status-badge badge-up"><i class="fa-solid fa-circle-check text-success me-1"></i> UP</span>`;
+            } else if (isDown) {
+                badgeHtml = `<span class="status-badge badge-down"><i class="fa-solid fa-circle-exclamation text-danger me-1"></i> DOWN</span>`;
+            } else {
+                badgeHtml = `<span class="status-badge bg-secondary bg-opacity-20 text-secondary border border-secondary border-opacity-30"><i class="fa-solid fa-question-circle me-1"></i> UNKNOWN</span>`;
+            }
+
+            const latencyDisplay = svc.last_response_time_ms !== null && svc.last_response_time_ms !== undefined
+                ? `<span class="code-font fw-bold ${svc.last_response_time_ms > 1000 ? 'text-warning' : 'text-success'}">${svc.last_response_time_ms.toFixed(1)} ms</span>`
+                : `<span class="code-font text-muted small">N/A</span>`;
+
+            const lastCheckedDisplay = svc.last_check_at
+                ? new Date(svc.last_check_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' })
+                : '<span class="text-muted small">Belum dicek</span>';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="fw-bold card-title-text">
+                    <i class="fa-solid fa-server me-2 text-primary"></i>${svc.name}
+                    ${!svc.is_active ? '<span class="badge bg-secondary text-light ms-1 small">Non-Aktif</span>' : ''}
+                </td>
+                <td class="code-font small card-sub-text" style="max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                    <a href="${svc.target_url}" target="_blank" class="text-decoration-none text-info" title="${svc.target_url}">
+                        ${svc.target_url} <i class="fa-solid fa-up-right-from-square ms-1" style="font-size: 0.7rem;"></i>
+                    </a>
+                </td>
+                <td>
+                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-30 code-font" style="font-size: 0.75rem;">
+                        ${svc.check_type} (${svc.interval_seconds}s)
+                    </span>
+                </td>
+                <td class="text-end">${latencyDisplay}</td>
+                <td class="text-center">${badgeHtml}</td>
+                <td class="code-font small card-sub-text">${lastCheckedDisplay}</td>
+                <td class="text-center">
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-info rounded-2 me-1" onclick="openEditModal(${svc.id})" title="Edit Service">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button class="btn btn-outline-danger rounded-2" onclick="handleDeleteService(${svc.id}, '${svc.name.replace(/'/g, "\\'")}')" title="Hapus Service">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function fetchIncidents() {
+        const res = await fetch('/api/v1/incidents?limit=50');
+        if (!res.ok) return;
+        rawIncidents = await res.json();
+        renderIncidentsTable();
+    }
+
+    function renderIncidentsTable() {
+        const statusFilter = document.getElementById('incident-status-filter').value;
+        const tbody = document.getElementById('incident-logs-body');
+
+        const filtered = rawIncidents.filter(inc => {
+            return (statusFilter === 'ALL') || (inc.status === statusFilter);
+        });
+
+        tbody.innerHTML = '';
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="text-center py-4 card-sub-text">
+                        <i class="fa-solid fa-clock me-2 fs-4 d-block mb-2 text-primary"></i>
+                        Belum ada riwayat insiden tercatat.
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        filtered.forEach(inc => {
+            const isProblem = inc.status === 'PROBLEM';
+            const badgeClass = isProblem ? 'badge-down' : 'badge-up';
+            const iconClass = isProblem ? 'fa-triangle-exclamation' : 'fa-circle-check';
+            const statusLabel = isProblem ? 'PROBLEM' : 'RECOVERY';
+
+            const createdAtFormatted = new Date(inc.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' });
+
+            const waBadge = inc.notified_via_wa
+                ? `<span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-30 small"><i class="fa-brands fa-whatsapp me-1"></i> Terkirim</span>`
+                : `<span class="badge bg-secondary bg-opacity-20 text-secondary border border-secondary border-opacity-30 small"><i class="fa-solid fa-minus me-1"></i> N/A</span>`;
+
+            const detailMessage = isProblem
+                ? `<span class="text-danger code-font small">${inc.error_message || 'Unreachable Target'}</span>`
+                : `<span class="text-success code-font small"><i class="fa-solid fa-bolt me-1"></i> Latency: ${inc.response_time_ms ? inc.response_time_ms.toFixed(1) + ' ms' : 'OK'}</span>`;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="code-font small card-sub-text fw-semibold">${createdAtFormatted}</td>
+                <td class="fw-bold card-title-text">${inc.service_name || 'Service #' + inc.service_id}</td>
+                <td class="text-center">
+                    <span class="status-badge ${badgeClass}" style="font-size: 0.75rem;">
+                        <i class="fa-solid ${iconClass}"></i> ${statusLabel}
+                    </span>
+                </td>
+                <td>${detailMessage}</td>
+                <td class="text-center">${waBadge}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // FORM HANDLER: CREATE SERVICE
+    async function handleCreateService(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btn-save-add');
+        btn.disabled = true;
+
+        const payload = {
+            name: document.getElementById('add_name').value.trim(),
+            target_url: document.getElementById('add_target_url').value.trim(),
+            check_type: document.getElementById('add_check_type').value,
+            interval_seconds: parseInt(document.getElementById('add_interval_seconds').value, 10),
+            expected_status_code: parseInt(document.getElementById('add_expected_status_code').value, 10),
+            timeout_seconds: parseFloat(document.getElementById('add_timeout_seconds').value),
+            is_active: document.getElementById('add_is_active').checked
+        };
+
+        try {
+            const res = await fetch('/api/v1/services', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addServiceModal'));
+                if (modal) modal.hide();
+
+                document.getElementById('add-service-form').reset();
+                refreshAllData();
+            } else {
+                const errData = await res.json();
+                alert('Gagal menambah target: ' + (errData.detail || 'Terjadi kesalahan.'));
+            }
+        } catch (err) {
+            alert('Gagal menghubungi server: ' + err.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // OPEN EDIT MODAL
+    function openEditModal(serviceId) {
+        const svc = rawServices.find(s => s.id === serviceId);
+        if (!svc) return;
+
+        document.getElementById('edit_service_id').value = svc.id;
+        document.getElementById('edit_name').value = svc.name;
+        document.getElementById('edit_target_url').value = svc.target_url;
+        document.getElementById('edit_check_type').value = svc.check_type || 'HTTP';
+        document.getElementById('edit_interval_seconds').value = svc.interval_seconds;
+        document.getElementById('edit_expected_status_code').value = svc.expected_status_code;
+        document.getElementById('edit_timeout_seconds').value = svc.timeout_seconds;
+        document.getElementById('edit_is_active').checked = svc.is_active;
+
+        const modal = new bootstrap.Modal(document.getElementById('editServiceModal'));
+        modal.show();
+    }
+
+    // FORM HANDLER: UPDATE SERVICE
+    async function handleUpdateService(e) {
+        e.preventDefault();
+        const serviceId = document.getElementById('edit_service_id').value;
+        const btn = document.getElementById('btn-save-edit');
+        btn.disabled = true;
+
+        const payload = {
+            name: document.getElementById('edit_name').value.trim(),
+            target_url: document.getElementById('edit_target_url').value.trim(),
+            check_type: document.getElementById('edit_check_type').value,
+            interval_seconds: parseInt(document.getElementById('edit_interval_seconds').value, 10),
+            expected_status_code: parseInt(document.getElementById('edit_expected_status_code').value, 10),
+            timeout_seconds: parseFloat(document.getElementById('edit_timeout_seconds').value),
+            is_active: document.getElementById('edit_is_active').checked
+        };
+
+        try {
+            const res = await fetch(`/api/v1/services/${serviceId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                const modal = bootstrap.Modal.getInstance(document.getElementById('editServiceModal'));
+                if (modal) modal.hide();
+
+                refreshAllData();
+            } else {
+                const errData = await res.json();
+                alert('Gagal update target: ' + (errData.detail || 'Terjadi kesalahan.'));
+            }
+        } catch (err) {
+            alert('Gagal menghubungi server: ' + err.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // DELETE SERVICE HANDLER
+    async function handleDeleteService(serviceId, serviceName) {
+        if (!confirm(`Apakah Anda yakin ingin menghapus target monitoring "${serviceName}"?`)) {
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/v1/services/${serviceId}`, {
+                method: 'DELETE'
+            });
+
+            if (res.ok) {
+                refreshAllData();
+            } else {
+                const errData = await res.json();
+                alert('Gagal menghapus target: ' + (errData.detail || 'Terjadi kesalahan.'));
+            }
+        } catch (err) {
+            alert('Gagal menghubungi server: ' + err.message);
+        }
+    }
+
+    // FILE IMPORT HANDLERS
+    function previewImportFile(input) {
+        if (input.files && input.files[0]) {
+            const file = input.files[0];
+            document.getElementById('preview-filename').innerText = file.name;
+            document.getElementById('preview-filesize').innerText = (file.size / 1024).toFixed(1) + ' KB';
+            document.getElementById('import-file-preview').classList.remove('d-none');
+            document.getElementById('import-file-preview').classList.add('d-flex');
+            document.getElementById('import-result-alert').classList.add('d-none');
+        }
+    }
+
+    function clearImportFile() {
+        document.getElementById('import_file_input').value = '';
+        document.getElementById('import-file-preview').classList.add('d-none');
+        document.getElementById('import-file-preview').classList.remove('d-flex');
+    }
+
+    async function handleImportServices(e) {
+        e.preventDefault();
+        const fileInput = document.getElementById('import_file_input');
+        if (!fileInput.files || !fileInput.files[0]) {
+            alert('Harap pilih file CSV atau Excel terlebih dahulu.');
+            return;
+        }
+
+        const btn = document.getElementById('btn-submit-import');
+        const icon = document.getElementById('import-spin-icon');
+        btn.disabled = true;
+        if (icon) icon.className = 'fa-solid fa-spinner fa-spin me-1';
+
+        const resultAlert = document.getElementById('import-result-alert');
+        resultAlert.classList.add('d-none');
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        try {
+            const res = await fetch('/api/v1/services/import', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await res.json();
+            if (res.ok) {
+                let errorDetails = '';
+                if (data.errors && data.errors.length > 0) {
+                    errorDetails = `<div class="mt-2 small text-danger code-font" style="max-height: 100px; overflow-y: auto;">
+                        ${data.errors.map(err => `<div>• ${err}</div>`).join('')}
+                    </div>`;
+                }
+
+                resultAlert.className = `alert ${data.failed_count > 0 ? 'alert-warning' : 'alert-success'} p-3 rounded-3 mt-3 d-block`;
+                resultAlert.innerHTML = `
+                    <div class="fw-bold"><i class="fa-solid fa-circle-check me-1"></i> ${data.message}</div>
+                    <div class="small mt-1">Total Baris: <b>${data.total_rows}</b> | Sukses: <b class="text-success">${data.imported_count}</b> | Gagal: <b class="text-danger">${data.failed_count}</b></div>
+                    ${errorDetails}
+                `;
+
+                refreshAllData();
+                if (data.imported_count > 0 && data.failed_count === 0) {
+                    setTimeout(() => {
+                        const modalElem = document.getElementById('importServiceModal');
+                        const modal = bootstrap.Modal.getInstance(modalElem);
+                        if (modal) modal.hide();
+                        clearImportFile();
+                    }, 1800);
+                }
+            } else {
+                resultAlert.className = 'alert alert-danger p-3 rounded-3 mt-3 d-block';
+                resultAlert.innerHTML = `<div class="fw-bold"><i class="fa-solid fa-triangle-exclamation me-1"></i> Gagal Import</div><div class="small">${data.detail || 'Terjadi kesalahan saat memproses file.'}</div>`;
+            }
+        } catch (err) {
+            resultAlert.className = 'alert alert-danger p-3 rounded-3 mt-3 d-block';
+            resultAlert.innerHTML = `<div class="fw-bold">Error Server</div><div class="small">${err.message}</div>`;
+        } finally {
+            btn.disabled = false;
+            if (icon) icon.className = 'fa-solid fa-file-import me-1';
+        }
+    }
+</script>
+{% endblock %}

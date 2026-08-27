@@ -37,6 +37,7 @@ class ServiceResponse(ServiceBase):
     current_status: str = Field(default="UNKNOWN", json_schema_extra={"example": "UP"})
     last_check_at: Optional[datetime] = None
     last_status_change_at: Optional[datetime] = None
+    last_response_time_ms: Optional[float] = Field(None, description="Latensi pengecekan terakhir (ms)")
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -45,6 +46,8 @@ class IncidentLogResponse(BaseModel):
     """Pydantic Schema untuk format serialisasi output JSON data IncidentLog."""
     id: int
     service_id: int
+    service_name: Optional[str] = Field(None, description="Nama layanan terkait insiden")
+    target_url: Optional[str] = Field(None, description="URL target layanan")
     status: str = Field(..., json_schema_extra={"example": "PROBLEM"}, description="Status insiden ('PROBLEM' / 'RECOVERY')")
     error_message: Optional[str] = Field(None, json_schema_extra={"example": "503 Service Unavailable"})
     response_time_ms: Optional[float] = Field(None, json_schema_extra={"example": 145.2})
@@ -52,3 +55,15 @@ class IncidentLogResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class MonitoringStatsResponse(BaseModel):
+    """Pydantic Schema untuk output statistik umum NOC Monitoring."""
+    total_services: int = Field(..., json_schema_extra={"example": 10})
+    total_up: int = Field(..., json_schema_extra={"example": 8})
+    total_down: int = Field(..., json_schema_extra={"example": 1})
+    total_unknown: int = Field(..., json_schema_extra={"example": 1})
+    avg_response_time_ms: float = Field(..., json_schema_extra={"example": 45.8})
+
+    model_config = ConfigDict(from_attributes=True)
+

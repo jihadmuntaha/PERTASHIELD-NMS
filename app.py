@@ -248,7 +248,7 @@ def get_all_configured_targets():
 def login():
     """Halaman dan penanganan autentikasi login keamanan tinggi."""
     if session.get("logged_in"):
-        return redirect(url_for("overview"))
+        return redirect(url_for("noc_dashboard"))
     
     error = None
     ip = request.remote_addr or "127.0.0.1"
@@ -287,7 +287,7 @@ def login():
             next_url = request.args.get("next")
             if next_url and next_url.startswith("/"):
                 return redirect(next_url)
-            return redirect(url_for("overview"))
+            return redirect(url_for("noc_dashboard"))
         else:
             record_failed_attempt(ip)
             attempts_count = len(login_attempts.get(ip, []))
@@ -347,19 +347,342 @@ def logout():
     return redirect(url_for("login"))
 
 
-@app.route("/")
-@app.route("/overview")
+@app.route("/api/v1/services", methods=["GET", "POST"])
 @login_required
-def overview():
-    """Render Overview Analytics Dashboard UI."""
-    return render_template("overview.html", active_page="overview")
+def api_v1_services():
+    """Flask REST API Endpoint untuk GET & POST services monitoring."""
+    from database import SessionLocal
+    from models.monitoring import MonitoredService, IncidentLog
+    from schemas.monitoring import ServiceCreate
+
+    db = SessionLocal()
+    try:
+        if request.method == "POST":
+            data = request.get_json() or {}
+            name = data.get("name", "").strip()
+            target_url = data.get("target_url", "").strip()
+            if not name or not target_url:
+                return jsonify({"detail": "Nama dan Target URL harus diisi."}), 400
+
+            svc = MonitoredService(
+                name=name,
+                target_url=target_url,
+                check_type=data.get("check_type", "HTTP"),
+                interval_seconds=int(data.get("interval_seconds", 60)),
+                expected_status_code=int(data.get("expected_status_code", 200)),
+                timeout_seconds=float(data.get("timeout_seconds", 5.0)),
+                is_active=bool(data.get("is_active", True)),
+                current_status="UNKNOWN"
+            )
+            db.add(svc)
+            db.commit()
+            db.refresh(svc)
+            return jsonify({
+                "id": svc.id,
+                "name": svc.name,
+                "target_url": svc.target_url,
+                "check_type": svc.check_type,
+                "interval_seconds": svc.interval_seconds,
+                "expected_status_code": svc.expected_status_code,
+                "timeout_seconds": svc.timeout_seconds,
+                "is_active": svc.is_active,
+                "current_status": svc.current_status,
+                "last_check_at": svc.last_check_at.isoformat() if svc.last_check_at else None,
+                "last_response_time_ms": None
+            }), 201
+
+        # GET request
+        services = db.query(MonitoredService).all()
+        res = []
+        for s in services:
+            latest_log = db.query(IncidentLog).filter(
+                IncidentLog.service_id == s.id,
+                IncidentLog.response_time_ms.isnot(None)
+            ).order_by(IncidentLog.created_at.desc()).first()
+
+            res.append({
+                "id": s.id,
+                "name": s.name,
+                "target_url": s.target_url,
+                "check_type": s.check_type,
+                "interval_seconds": s.interval_seconds,
+                "expected_status_code": s.expected_status_code,
+                "timeout_seconds": s.timeout_seconds,
+                "is_active": s.is_active,
+                "current_status": s.current_status,
+                "last_check_at": s.last_check_at.isoformat() if s.last_check_at else None,
+                "last_response_time_ms": latest_log.response_time_ms if latest_log else None
+            })
+        return jsonify(res)
+    finally:
+        db.close()
 
 
+@app.route("/api/v1/services/<int:service_id>", methods=["GET", "PUT", "DELETE"])
+@login_required
+def api_v1_service_detail(service_id):
+    """Flask REST API Endpoint untuk GET, PUT, & DELETE single service monitoring."""
+    from database import SessionLocal
+    from models.monitoring import MonitoredService, IncidentLog
+
+    db = SessionLocal()
+    try:
+        svc = db.query(MonitoredService).filter(MonitoredService.id == service_id).first()
+        if not svc:
+            return jsonify({"detail": f"Service ID {service_id} tidak ditemukan."}), 404
+
+        if request.method == "DELETE":
+            db.delete(svc)
+            db.commit()
+            return jsonify({"status": "success", "message": f"Service #{service_id} berhasil dihapus."})
+
+        if request.method == "PUT":
+            data = request.get_json() or {}
+            if "name" in data: svc.name = data["name"]
+            if "target_url" in data: svc.target_url = data["target_url"]
+            if "check_type" in data: svc.check_type = data["check_type"]
+            if "interval_seconds" in data: svc.interval_seconds = int(data["interval_seconds"])
+            if "expected_status_code" in data: svc.expected_status_code = int(data["expected_status_code"])
+            if "timeout_seconds" in data: svc.timeout_seconds = float(data["timeout_seconds"])
+            if "is_active" in data: svc.is_active = bool(data["is_active"])
+            db.commit()
+            db.refresh(svc)
+
+        latest_log = db.query(IncidentLog).filter(
+            IncidentLog.service_id == svc.id,
+            IncidentLog.response_time_ms.isnot(None)
+        ).order_by(IncidentLog.created_at.desc()).first()
+
+        return jsonify({
+            "id": svc.id,
+            "name": svc.name,
+            "target_url": svc.target_url,
+            "check_type": svc.check_type,
+            "interval_seconds": svc.interval_seconds,
+            "expected_status_code": svc.expected_status_code,
+            "timeout_seconds": svc.timeout_seconds,
+            "is_active": svc.is_active,
+            "current_status": svc.current_status,
+            "last_check_at": svc.last_check_at.isoformat() if svc.last_check_at else None,
+            "last_response_time_ms": latest_log.response_time_ms if latest_log else None
+        })
+    finally:
+        db.close()
+
+
+@app.route("/api/v1/incidents", methods=["GET"])
+@login_required
+def api_v1_incidents():
+    """Flask REST API Endpoint untuk daftar incident logs."""
+    from database import SessionLocal
+    from models.monitoring import MonitoredService, IncidentLog
+
+    db = SessionLocal()
+    try:
+        limit_val = int(request.args.get("limit", 50))
+        logs = db.query(IncidentLog).join(MonitoredService, IncidentLog.service_id == MonitoredService.id)\
+            .order_by(IncidentLog.created_at.desc()).limit(limit_val).all()
+
+        res = []
+        for inc in logs:
+            res.append({
+                "id": inc.id,
+                "service_id": inc.service_id,
+                "service_name": inc.service.name if inc.service else "Unknown",
+                "target_url": inc.service.target_url if inc.service else None,
+                "status": inc.status,
+                "error_message": inc.error_message,
+                "response_time_ms": inc.response_time_ms,
+                "notified_via_wa": inc.notified_via_wa,
+                "created_at": inc.created_at.isoformat()
+            })
+        return jsonify(res)
+    finally:
+        db.close()
+
+
+@app.route("/api/v1/stats", methods=["GET"])
+@login_required
+def api_v1_stats():
+    """Flask REST API Endpoint untuk statistik summary."""
+    from database import SessionLocal
+    from models.monitoring import MonitoredService, IncidentLog
+    from sqlalchemy import func
+
+    db = SessionLocal()
+    try:
+        total = db.query(MonitoredService).count()
+        total_up = db.query(MonitoredService).filter(MonitoredService.current_status == "UP").count()
+        total_down = db.query(MonitoredService).filter(MonitoredService.current_status == "DOWN").count()
+        total_unknown = db.query(MonitoredService).filter(MonitoredService.current_status == "UNKNOWN").count()
+
+        avg_latency_query = db.query(func.avg(IncidentLog.response_time_ms)).filter(IncidentLog.response_time_ms.isnot(None)).scalar()
+        avg_latency = round(float(avg_latency_query), 2) if avg_latency_query is not None else 0.0
+
+        return jsonify({
+            "total_services": total,
+            "total_up": total_up,
+            "total_down": total_down,
+            "total_unknown": total_unknown,
+            "avg_response_time_ms": avg_latency
+        })
+    finally:
+        db.close()
+
+
+@app.route("/api/v1/services/template", methods=["GET"])
+@login_required
+def api_v1_services_template():
+    """Flask REST API Endpoint untuk download template CSV bulk import."""
+    csv_content = (
+        "name,target_url,check_type,interval_seconds,expected_status_code,timeout_seconds\n"
+        "Pertamina Core API Gateway,http://10.10.1.1:8000/health,HTTP,30,200,3.0\n"
+        "Pertamina Kilang Balongan Server #1,http://10.20.45.12:8080/metrics,HTTP,60,200,5.0\n"
+        "Pertamina WiFi HQ,https://httpbin.org/status/200,HTTP,15,200,5.0\n"
+    )
+    response = make_response(csv_content)
+    response.headers["Content-Disposition"] = "attachment; filename=monitored_services_template.csv"
+    response.headers["Content-Type"] = "text/csv; charset=utf-8"
+    return response
+
+
+@app.route("/api/v1/services/import", methods=["POST"])
+@login_required
+def api_v1_services_import():
+    """Flask REST API Endpoint untuk bulk import target dari file CSV/Excel."""
+    import io, re
+    import pandas as pd
+    from database import SessionLocal
+    from models.monitoring import MonitoredService
+
+    if 'file' not in request.files:
+        return jsonify({"detail": "File tidak ditemukan dalam form upload."}), 400
+
+    file = request.files['file']
+    filename = (file.filename or "").lower()
+    if not (filename.endswith(".csv") or filename.endswith(".xlsx") or filename.endswith(".xls")):
+        return jsonify({"detail": "Format file tidak didukung. Harap upload .csv atau .xlsx / .xls"}), 400
+
+    contents = file.read()
+    if not contents:
+        return jsonify({"detail": "File kosong."}), 400
+
+    try:
+        if filename.endswith(".csv"):
+            try:
+                df = pd.read_csv(io.BytesIO(contents))
+            except Exception:
+                df = pd.read_csv(io.StringIO(contents.decode('utf-8-sig', errors='ignore')))
+        else:
+            df = pd.read_excel(io.BytesIO(contents))
+    except Exception as e:
+        return jsonify({"detail": f"Gagal membaca file: {str(e)}"}), 400
+
+    if df.empty:
+        return jsonify({"detail": "File tidak berisi baris data."}), 400
+
+    columns_map = {re.sub(r'[\s_\-]+', '', str(col).lower()): col for col in df.columns}
+    def find_col(candidates):
+        for cand in candidates:
+            norm_cand = re.sub(r'[\s_\-]+', '', cand.lower())
+            if norm_cand in columns_map:
+                return columns_map[norm_cand]
+        return None
+
+    name_col = find_col(["name", "nama", "service_name", "nama_service", "target_name", "nama_layanan", "layanan"])
+    url_col = find_col(["target_url", "url", "ip_address", "ip", "target", "endpoint", "host"])
+
+    if not name_col or not url_col:
+        return jsonify({"detail": f"Header kolom wajib ('name' & 'target_url') tidak ditemukan. Header ada: {list(df.columns)}"}), 400
+
+    check_type_col = find_col(["check_type", "type", "tipe", "tipe_check"])
+    interval_col = find_col(["interval_seconds", "interval", "check_interval"])
+    expected_code_col = find_col(["expected_status_code", "expected_code", "status_code", "expected_status"])
+    timeout_col = find_col(["timeout_seconds", "timeout", "timeout_sec"])
+
+    db = SessionLocal()
+    imported_count = 0
+    failed_count = 0
+    errors = []
+    new_services = []
+
+    try:
+        for idx, row in df.iterrows():
+            row_num = idx + 2
+            raw_name = str(row[name_col]).strip() if pd.notna(row[name_col]) else ""
+            raw_url = str(row[url_col]).strip() if pd.notna(row[url_col]) else ""
+
+            if not raw_name or raw_name.lower() in ["nan", "none", "null"]:
+                failed_count += 1
+                errors.append(f"Baris {row_num}: Nama service kosong.")
+                continue
+
+            if not raw_url or raw_url.lower() in ["nan", "none", "null"]:
+                failed_count += 1
+                errors.append(f"Baris {row_num}: Target URL/IP '{raw_name}' kosong.")
+                continue
+
+            check_type = "HTTP"
+            if check_type_col and pd.notna(row[check_type_col]):
+                ct_val = str(row[check_type_col]).strip().upper()
+                if ct_val in ["HTTP", "HTTPS", "PING", "TCP"]: check_type = ct_val
+
+            target_url = raw_url
+            if check_type in ["HTTP", "HTTPS"] and not re.match(r'^https?://', target_url, re.IGNORECASE):
+                target_url = f"http://{target_url}"
+
+            interval_sec = 60
+            if interval_col and pd.notna(row[interval_col]):
+                try: interval_sec = max(5, int(float(row[interval_col])))
+                except ValueError: pass
+
+            expected_code = 200
+            if expected_code_col and pd.notna(row[expected_code_col]):
+                try: expected_code = int(float(row[expected_code_col]))
+                except ValueError: pass
+
+            timeout_sec = 5.0
+            if timeout_col and pd.notna(row[timeout_col]):
+                try: timeout_sec = max(0.5, float(row[timeout_col]))
+                except ValueError: pass
+
+            svc = MonitoredService(
+                name=raw_name,
+                target_url=target_url,
+                check_type=check_type,
+                interval_seconds=interval_sec,
+                expected_status_code=expected_code,
+                timeout_seconds=timeout_sec,
+                is_active=True,
+                current_status="UNKNOWN"
+            )
+            new_services.append(svc)
+            imported_count += 1
+
+        if new_services:
+            db.add_all(new_services)
+            db.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": f"Berhasil mengimpor {imported_count} target monitoring baru.",
+            "imported_count": imported_count,
+            "failed_count": failed_count,
+            "total_rows": len(df),
+            "errors": errors
+        })
+    finally:
+        db.close()
+
+
+@app.route("/")
+@app.route("/noc")
+@app.route("/overview")
 @app.route("/monitoring")
 @login_required
-def monitoring():
-    """Render Live Network Monitoring UI."""
-    return render_template("monitoring.html", active_page="monitoring")
+def noc_dashboard():
+    """Render Network Operations Center (NOC) Dashboard View."""
+    return render_template("noc_dashboard.html", active_page="noc")
 
 
 @app.route("/map")
