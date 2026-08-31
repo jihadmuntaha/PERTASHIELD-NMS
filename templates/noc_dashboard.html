@@ -6,7 +6,7 @@
 
 {% block page_header_actions %}
 <div class="d-flex align-items-center gap-2">
-    <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-30 code-font px-3 py-1-5">
+    <span class="badge badge-auto-refresh code-font px-3 py-1-5 shadow-sm">
         <i class="fa-solid fa-signal me-1 pulse-dot pulse-dot-green"></i> Auto-Refresh: <span id="auto-refresh-timer">15s</span>
     </span>
     <button id="btn-manual-refresh" class="btn btn-sm btn-outline-light rounded-pill px-3 py-1-5 fw-semibold d-inline-flex align-items-center gap-2" onclick="refreshAllData()" title="Refresh Data Monitoring">
@@ -591,7 +591,7 @@
             const createdAtFormatted = new Date(inc.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' });
 
             const waBadge = inc.notified_via_wa
-                ? `<span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-30 small"><i class="fa-brands fa-whatsapp me-1"></i> Terkirim</span>`
+                ? `<span class="badge badge-wa-sent px-2.5 py-1.5 small shadow-sm"><i class="fa-brands fa-whatsapp me-1" style="font-size: 0.875rem;"></i> Terkirim</span>`
                 : `<span class="badge bg-secondary bg-opacity-20 text-secondary border border-secondary border-opacity-30 small"><i class="fa-solid fa-minus me-1"></i> N/A</span>`;
 
             const detailMessage = isProblem

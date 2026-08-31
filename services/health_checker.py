@@ -261,3 +261,24 @@ def stop_monitoring_scheduler():
         _bg_task.cancel()
         logger.info("AsyncIO Health Checker Task dibatalkan.")
         _bg_task = None
+
+
+def start_monitoring_thread(interval_seconds: int = 15):
+    """
+    Memulai background daemon thread untuk mengeksekusi run_monitoring_cycle secara berkala.
+    Cocok untuk integrasi dengan aplikasi Flask / WSGI server.
+    """
+    import threading
+
+    def _thread_worker():
+        logger.info(f"🚀 Background Health Checker Thread aktif (Interval: {interval_seconds}s).")
+        while True:
+            try:
+                asyncio.run(run_monitoring_cycle())
+            except Exception as e:
+                logger.error(f"Error pada thread monitoring cycle: {e}")
+            time.sleep(interval_seconds)
+
+    t = threading.Thread(target=_thread_worker, daemon=True)
+    t.start()
+    return t

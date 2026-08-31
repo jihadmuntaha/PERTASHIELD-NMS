@@ -47,6 +47,11 @@ def _enrich_service_response(db: Session, service: MonitoredService) -> ServiceR
         current_status=service.current_status,
         last_check_at=service.last_check_at,
         last_status_change_at=service.last_status_change_at,
+        group_name=getattr(service, 'group_name', 'General') or 'General',
+        is_maintenance=getattr(service, 'is_maintenance', False) or False,
+        maintenance_until=getattr(service, 'maintenance_until', None),
+        consecutive_failures=getattr(service, 'consecutive_failures', 0) or 0,
+        max_retries=getattr(service, 'max_retries', 3) or 3,
         last_response_time_ms=last_latency
     )
 
@@ -78,7 +83,12 @@ def create_service(
         expected_status_code=service_in.expected_status_code,
         timeout_seconds=service_in.timeout_seconds,
         is_active=service_in.is_active,
-        current_status="UNKNOWN"
+        current_status="UNKNOWN",
+        group_name=service_in.group_name,
+        is_maintenance=service_in.is_maintenance,
+        maintenance_until=service_in.maintenance_until,
+        max_retries=service_in.max_retries,
+        consecutive_failures=0
     )
 
     db.add(new_service)
@@ -389,9 +399,14 @@ def get_incidents(
             service_name=log.service.name if log.service else "Unknown Service",
             target_url=log.service.target_url if log.service else None,
             status=log.status,
+            severity=getattr(log, 'severity', 'HIGH') or 'HIGH',
             error_message=log.error_message,
             response_time_ms=log.response_time_ms,
             notified_via_wa=log.notified_via_wa,
+            is_acknowledged=getattr(log, 'is_acknowledged', False) or False,
+            acknowledged_by=getattr(log, 'acknowledged_by', None),
+            acknowledged_at=getattr(log, 'acknowledged_at', None),
+            ack_message=getattr(log, 'ack_message', None),
             created_at=log.created_at
         )
         result.append(res)

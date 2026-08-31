@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from database import init_db, SessionLocal
 from models.monitoring import MonitoredService, IncidentLog
 from schemas.monitoring import ServiceResponse, IncidentLogResponse
+from migrate_db import run_migration
 
 
 def main():
@@ -17,9 +18,10 @@ def main():
     print(" 🚀 PERTAMINA SHIELD NMS - DATABASE INITIALIZATION & VERIFICATION")
     print("=" * 65)
 
-    print("[1] Membuat tabel-tabel database SQLAlchemy...")
+    print("[1] Membuat & memperbarui skema tabel-tabel database SQLAlchemy...")
     init_db()
-    print("✅ Tabel database 'monitored_services' & 'incident_logs' berhasil dibuat!")
+    run_migration()
+    print("✅ Tabel database 'monitored_services' & 'incident_logs' berhasil diinisialisasi & dimigrasi!")
 
     db = SessionLocal()
     try:
@@ -39,6 +41,10 @@ def main():
                     timeout_seconds=3.0,
                     is_active=True,
                     current_status="UP",
+                    group_name="Core API",
+                    is_maintenance=False,
+                    max_retries=3,
+                    consecutive_failures=0,
                     last_check_at=datetime.now(timezone.utc)
                 ),
                 MonitoredService(
@@ -50,6 +56,10 @@ def main():
                     timeout_seconds=5.0,
                     is_active=True,
                     current_status="DOWN",
+                    group_name="Refinery Systems",
+                    is_maintenance=False,
+                    max_retries=3,
+                    consecutive_failures=3,
                     last_check_at=datetime.now(timezone.utc),
                     last_status_change_at=datetime.now(timezone.utc)
                 )
@@ -65,9 +75,11 @@ def main():
             sample_incident = IncidentLog(
                 service_id=sample_services[1].id,
                 status="PROBLEM",
+                severity="HIGH",
                 error_message="503 Service Unavailable (Connection Timeout)",
                 response_time_ms=5002.5,
                 notified_via_wa=True,
+                is_acknowledged=False,
                 created_at=datetime.now(timezone.utc)
             )
             db.add(sample_incident)
@@ -83,7 +95,7 @@ def main():
             except AttributeError:
                 pydantic_svc = ServiceResponse.from_orm(svc)
 
-            print(f" 🔹 Service ID: {pydantic_svc.id} | Nama: {pydantic_svc.name} | Status: {pydantic_svc.current_status}")
+            print(f" 🔹 Service ID: {pydantic_svc.id} | Nama: {pydantic_svc.name} | Group: {pydantic_svc.group_name} | Status: {pydantic_svc.current_status} | Retries: {pydantic_svc.consecutive_failures}/{pydantic_svc.max_retries}")
 
             incidents = db.query(IncidentLog).filter(IncidentLog.service_id == svc.id).all()
             for inc in incidents:
@@ -92,7 +104,7 @@ def main():
                 except AttributeError:
                     pydantic_inc = IncidentLogResponse.from_orm(inc)
 
-                print(f"    └── 🚨 Incident Log #{pydantic_inc.id}: [{pydantic_inc.status}] {pydantic_inc.error_message} (Notified WA: {pydantic_inc.notified_via_wa})")
+                print(f"    └── 🚨 Incident Log #{pydantic_inc.id}: [{pydantic_inc.status}] Severity: {pydantic_inc.severity} | {pydantic_inc.error_message} (Ack: {pydantic_inc.is_acknowledged})")
 
         print("\n" + "=" * 65)
         print("🎉 INISIALISASI & PENGUJIAN DATABASE BERHASIL 100%!")

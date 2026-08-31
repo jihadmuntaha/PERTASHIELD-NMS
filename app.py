@@ -1699,4 +1699,10 @@ def upload_targets():
 
 
 if __name__ == "__main__":
+    try:
+        from services.health_checker import start_monitoring_thread
+        start_monitoring_thread(interval_seconds=15)
+    except Exception as e:
+        print(f"⚠️ Warning: Gagal memulai background health checker thread: {e}")
+
     app.run(host=HOST, port=PORT, debug=True)

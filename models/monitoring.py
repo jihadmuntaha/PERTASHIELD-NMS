@@ -34,6 +34,13 @@ class MonitoredService(Base):
     last_check_at = Column(DateTime(timezone=True), nullable=True)
     last_status_change_at = Column(DateTime(timezone=True), nullable=True)
 
+    # Field Enterprise Zabbix-like
+    group_name = Column(String(255), default="General", nullable=False)  # Contoh: "SPBU Services", "Payment Gateway", "Core API"
+    is_maintenance = Column(Boolean, default=False, nullable=False)  # Status mode pemeliharaan
+    maintenance_until = Column(DateTime(timezone=True), nullable=True)  # Batas waktu otomatis mode pemeliharaan berakhir
+    consecutive_failures = Column(Integer, default=0, nullable=False)  # Penghitung kegagalan berturut-turut untuk anti-flapping
+    max_retries = Column(Integer, default=3, nullable=False)  # Batas toleransi kegagalan sebelum resmi divonis DOWN
+
     # Relationship ke IncidentLog (One-to-Many)
     incident_logs = relationship(
         "IncidentLog",
@@ -43,7 +50,7 @@ class MonitoredService(Base):
     )
 
     def __repr__(self):
-        return f"<MonitoredService(id={self.id}, name='{self.name}', status='{self.current_status}')>"
+        return f"<MonitoredService(id={self.id}, name='{self.name}', status='{self.current_status}', group='{self.group_name}')>"
 
 
 class IncidentLog(Base):
@@ -60,8 +67,15 @@ class IncidentLog(Base):
     notified_via_wa = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
 
+    # Field Enterprise Zabbix-like untuk Insiden & Acknowledgment
+    severity = Column(String(20), default="HIGH", nullable=False)  # "INFO", "WARNING", "AVERAGE", "HIGH", "DISASTER"
+    is_acknowledged = Column(Boolean, default=False, nullable=False)  # Flag status acknowledgment oleh engineer
+    acknowledged_by = Column(String(255), nullable=True)  # Nama PIC/engineer yang menangani
+    acknowledged_at = Column(DateTime(timezone=True), nullable=True)  # Waktu saat insiden di-acknowledge
+    ack_message = Column(Text, nullable=True)  # Catatan investigasi/penanganan singkat dari engineer
+
     # Relationship back ke MonitoredService (Many-to-One)
     service = relationship("MonitoredService", back_populates="incident_logs")
 
     def __repr__(self):
-        return f"<IncidentLog(id={self.id}, service_id={self.service_id}, status='{self.status}')>"
+        return f"<IncidentLog(id={self.id}, service_id={self.service_id}, status='{self.status}', severity='{self.severity}')>"
