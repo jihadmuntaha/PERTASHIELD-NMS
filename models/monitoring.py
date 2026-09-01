@@ -33,8 +33,11 @@ class MonitoredService(Base):
     current_status = Column(String(20), default="UNKNOWN", nullable=False)  # UNKNOWN, UP, DOWN
     last_check_at = Column(DateTime(timezone=True), nullable=True)
     last_status_change_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
-    # Field Enterprise Zabbix-like
+    # Field Enterprise Zabbix-like & Regional MOR IV
+    region = Column(String(255), default="MOR IV (Jateng & DIY)", nullable=False)
+    area = Column(String(255), default="Semarang", nullable=False)
     group_name = Column(String(255), default="General", nullable=False)  # Contoh: "SPBU Services", "Payment Gateway", "Core API"
     is_maintenance = Column(Boolean, default=False, nullable=False)  # Status mode pemeliharaan
     maintenance_until = Column(DateTime(timezone=True), nullable=True)  # Batas waktu otomatis mode pemeliharaan berakhir
@@ -50,7 +53,7 @@ class MonitoredService(Base):
     )
 
     def __repr__(self):
-        return f"<MonitoredService(id={self.id}, name='{self.name}', status='{self.current_status}', group='{self.group_name}')>"
+        return f"<MonitoredService(id={self.id}, name='{self.name}', status='{self.current_status}', region='{self.region}', area='{self.area}')>"
 
 
 class IncidentLog(Base):
@@ -62,6 +65,7 @@ class IncidentLog(Base):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     service_id = Column(Integer, ForeignKey("monitored_services.id", ondelete="CASCADE"), nullable=False, index=True)
     status = Column(String(50), nullable=False)  # "PROBLEM" / "RECOVERY"
+    status_code = Column(Integer, nullable=True)
     error_message = Column(Text, nullable=True)
     response_time_ms = Column(Float, nullable=True)
     notified_via_wa = Column(Boolean, default=False, nullable=False)

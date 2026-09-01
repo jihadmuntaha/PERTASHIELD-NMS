@@ -184,10 +184,24 @@
                     <h5 class="card-title-text mb-1 d-flex align-items-center gap-2">
                         <i class="fa-solid fa-clock-rotate-left text-danger"></i> Riwayat Gangguan (Incident Logs)
                     </h5>
-                    <small class="card-sub-text">Catatan histori insiden problem & recovery serta notifikasi alert WhatsApp</small>
+                    <small class="card-sub-text">Catatan histori insiden problem & recovery per hari serta notifikasi alert WhatsApp</small>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <select id="incident-status-filter" class="search-input form-control-sm">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <!-- Quick Date Filter Buttons -->
+                    <div class="btn-group btn-group-sm me-1" role="group" aria-label="Filter Tanggal">
+                        <button type="button" class="btn btn-outline-primary active btn-quick-date" id="btn-date-all" onclick="setQuickDateFilter('ALL')">Semua Tanggal</button>
+                        <button type="button" class="btn btn-outline-primary btn-quick-date" id="btn-date-today" onclick="setQuickDateFilter('TODAY')">Hari Ini</button>
+                        <button type="button" class="btn btn-outline-primary btn-quick-date" id="btn-date-yesterday" onclick="setQuickDateFilter('YESTERDAY')">Kemarin</button>
+                    </div>
+
+                    <!-- Date Picker Input -->
+                    <div class="input-group input-group-sm" style="width: auto;">
+                        <span class="input-group-text search-input border-end-0"><i class="fa-regular fa-calendar text-primary"></i></span>
+                        <input type="date" id="incident-date-picker" class="form-control form-control-sm search-input border-start-0" onchange="handleDatePickerChange()" title="Pilih Tanggal Spesifik">
+                    </div>
+
+                    <!-- Status Filter -->
+                    <select id="incident-status-filter" class="search-input form-control-sm" onchange="renderIncidentsTable()">
                         <option value="ALL">Semua Tipe Log</option>
                         <option value="PROBLEM">Hanya PROBLEM</option>
                         <option value="RECOVERY">Hanya RECOVERY</option>
@@ -475,6 +489,25 @@
         renderServicesTable();
     }
 
+    function formatDateTimeLocal(dateStr) {
+        if (!dateStr) return '<span class="text-muted small">Belum dicek</span>';
+        let str = String(dateStr).trim();
+        if (!str.endsWith('Z') && !str.includes('+') && !/T.*\d{2}-\d{2}/.test(str) && !/T.*\d{2}:\d{2}[+\-]/.test(str)) {
+            str = str.replace(' ', 'T') + 'Z';
+        }
+        const d = new Date(str);
+        if (isNaN(d.getTime())) return dateStr;
+        return d.toLocaleString('id-ID', {
+            year: '2-digit',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        });
+    }
+
     function renderServicesTable() {
         const search = document.getElementById('service-search').value.toLowerCase().trim();
         const statusFilter = document.getElementById('service-status-filter').value;
@@ -516,9 +549,7 @@
                 ? `<span class="code-font fw-bold ${svc.last_response_time_ms > 1000 ? 'text-warning' : 'text-success'}">${svc.last_response_time_ms.toFixed(1)} ms</span>`
                 : `<span class="code-font text-muted small">N/A</span>`;
 
-            const lastCheckedDisplay = svc.last_check_at
-                ? new Date(svc.last_check_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' })
-                : '<span class="text-muted small">Belum dicek</span>';
+            const lastCheckedDisplay = formatDateTimeLocal(svc.last_check_at);
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
@@ -554,8 +585,66 @@
         });
     }
 
+    let currentQuickDate = 'ALL';
+
+    function setQuickDateFilter(mode) {
+        currentQuickDate = mode;
+        const picker = document.getElementById('incident-date-picker');
+        const now = new Date();
+
+        if (mode === 'ALL') {
+            if (picker) picker.value = '';
+        } else if (mode === 'TODAY') {
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            if (picker) picker.value = `${year}-${month}-${day}`;
+        } else if (mode === 'YESTERDAY') {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const year = yesterday.getFullYear();
+            const month = String(yesterday.getMonth() + 1).padStart(2, '0');
+            const day = String(yesterday.getDate()).padStart(2, '0');
+            if (picker) picker.value = `${year}-${month}-${day}`;
+        }
+
+        document.querySelectorAll('.btn-quick-date').forEach(btn => btn.classList.remove('active'));
+        if (mode === 'ALL') document.getElementById('btn-date-all')?.classList.add('active');
+        if (mode === 'TODAY') document.getElementById('btn-date-today')?.classList.add('active');
+        if (mode === 'YESTERDAY') document.getElementById('btn-date-yesterday')?.classList.add('active');
+
+        renderIncidentsTable();
+    }
+
+    function handleDatePickerChange() {
+        const pickerVal = document.getElementById('incident-date-picker').value;
+        document.querySelectorAll('.btn-quick-date').forEach(btn => btn.classList.remove('active'));
+
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yestStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+
+        if (!pickerVal) {
+            currentQuickDate = 'ALL';
+            document.getElementById('btn-date-all')?.classList.add('active');
+        } else if (pickerVal === todayStr) {
+            currentQuickDate = 'TODAY';
+            document.getElementById('btn-date-today')?.classList.add('active');
+        } else if (pickerVal === yestStr) {
+            currentQuickDate = 'YESTERDAY';
+            document.getElementById('btn-date-yesterday')?.classList.add('active');
+        } else {
+            currentQuickDate = 'CUSTOM';
+        }
+
+        renderIncidentsTable();
+    }
+
     async function fetchIncidents() {
-        const res = await fetch('/api/v1/incidents?limit=50');
+        const res = await fetch('/api/v1/incidents?limit=200');
         if (!res.ok) return;
         rawIncidents = await res.json();
         renderIncidentsTable();
@@ -563,10 +652,29 @@
 
     function renderIncidentsTable() {
         const statusFilter = document.getElementById('incident-status-filter').value;
+        const datePickerVal = document.getElementById('incident-date-picker').value;
         const tbody = document.getElementById('incident-logs-body');
 
+        // Filter berdasarkan status & tanggal yang dipilih
         const filtered = rawIncidents.filter(inc => {
-            return (statusFilter === 'ALL') || (inc.status === statusFilter);
+            const matchesStatus = (statusFilter === 'ALL') || (inc.status === statusFilter);
+
+            let matchesDate = true;
+            if (datePickerVal && inc.created_at) {
+                let str = String(inc.created_at).trim();
+                if (!str.endsWith('Z') && !str.includes('+') && !/T.*\d{2}-\d{2}/.test(str) && !/T.*\d{2}:\d{2}[+\-]/.test(str)) {
+                    str = str.replace(' ', 'T') + 'Z';
+                }
+                const incDate = new Date(str);
+                if (!isNaN(incDate.getTime())) {
+                    const y = incDate.getFullYear();
+                    const m = String(incDate.getMonth() + 1).padStart(2, '0');
+                    const d = String(incDate.getDate()).padStart(2, '0');
+                    const incDateStr = `${y}-${m}-${d}`;
+                    matchesDate = (incDateStr === datePickerVal);
+                }
+            }
+            return matchesStatus && matchesDate;
         });
 
         tbody.innerHTML = '';
@@ -575,42 +683,107 @@
             tbody.innerHTML = `
                 <tr>
                     <td colspan="5" class="text-center py-4 card-sub-text">
-                        <i class="fa-solid fa-clock me-2 fs-4 d-block mb-2 text-primary"></i>
-                        Belum ada riwayat insiden tercatat.
+                        <i class="fa-solid fa-calendar-xmark me-2 fs-4 d-block mb-2 text-primary"></i>
+                        Tidak ada riwayat insiden tercatat pada filter ini.
                     </td>
                 </tr>`;
             return;
         }
 
+        // Kelompokkan insiden per hari/tanggal (YYYY-MM-DD)
+        const groupedByDate = {};
+        const todayNow = new Date();
+        const todayKey = `${todayNow.getFullYear()}-${String(todayNow.getMonth() + 1).padStart(2, '0')}-${String(todayNow.getDate()).padStart(2, '0')}`;
+
+        const yestObj = new Date();
+        yestObj.setDate(yestObj.getDate() - 1);
+        const yestKey = `${yestObj.getFullYear()}-${String(yestObj.getMonth() + 1).padStart(2, '0')}-${String(yestObj.getDate()).padStart(2, '0')}`;
+
         filtered.forEach(inc => {
-            const isProblem = inc.status === 'PROBLEM';
-            const badgeClass = isProblem ? 'badge-down' : 'badge-up';
-            const iconClass = isProblem ? 'fa-triangle-exclamation' : 'fa-circle-check';
-            const statusLabel = isProblem ? 'PROBLEM' : 'RECOVERY';
+            let str = String(inc.created_at || '').trim();
+            if (!str.endsWith('Z') && !str.includes('+') && !/T.*\d{2}-\d{2}/.test(str) && !/T.*\d{2}:\d{2}[+\-]/.test(str)) {
+                str = str.replace(' ', 'T') + 'Z';
+            }
+            const incDate = new Date(str);
+            let key = 'Lainnya';
+            let label = 'Riwayat Terlampau';
 
-            const createdAtFormatted = new Date(inc.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' });
+            if (!isNaN(incDate.getTime())) {
+                const y = incDate.getFullYear();
+                const m = String(incDate.getMonth() + 1).padStart(2, '0');
+                const d = String(incDate.getDate()).padStart(2, '0');
+                key = `${y}-${m}-${d}`;
 
-            const waBadge = inc.notified_via_wa
-                ? `<span class="badge badge-wa-sent px-2.5 py-1.5 small shadow-sm"><i class="fa-brands fa-whatsapp me-1" style="font-size: 0.875rem;"></i> Terkirim</span>`
-                : `<span class="badge bg-secondary bg-opacity-20 text-secondary border border-secondary border-opacity-30 small"><i class="fa-solid fa-minus me-1"></i> N/A</span>`;
+                const fullDateStr = incDate.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+                if (key === todayKey) {
+                    label = `Hari Ini — ${fullDateStr}`;
+                } else if (key === yestKey) {
+                    label = `Kemarin — ${fullDateStr}`;
+                } else {
+                    label = fullDateStr;
+                }
+            }
 
-            const detailMessage = isProblem
-                ? `<span class="text-danger code-font small">${inc.error_message || 'Unreachable Target'}</span>`
-                : `<span class="text-success code-font small"><i class="fa-solid fa-bolt me-1"></i> Latency: ${inc.response_time_ms ? inc.response_time_ms.toFixed(1) + ' ms' : 'OK'}</span>`;
+            if (!groupedByDate[key]) {
+                groupedByDate[key] = { label: label, items: [] };
+            }
+            groupedByDate[key].items.push(inc);
+        });
 
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td class="code-font small card-sub-text fw-semibold">${createdAtFormatted}</td>
-                <td class="fw-bold card-title-text">${inc.service_name || 'Service #' + inc.service_id}</td>
-                <td class="text-center">
-                    <span class="status-badge ${badgeClass}" style="font-size: 0.75rem;">
-                        <i class="fa-solid ${iconClass}"></i> ${statusLabel}
-                    </span>
+        // Urutkan tanggal dari yang terbaru di atas (descending)
+        const sortedKeys = Object.keys(groupedByDate).sort().reverse();
+
+        sortedKeys.forEach(dateKey => {
+            const group = groupedByDate[dateKey];
+
+            // Header Pembatas Kelompok Tanggal
+            const headerTr = document.createElement('tr');
+            headerTr.className = 'date-header-group';
+            headerTr.innerHTML = `
+                <td colspan="5" class="py-2 px-3 border-top border-bottom border-primary border-opacity-20" style="background: rgba(13, 110, 253, 0.09);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-primary small">
+                            <i class="fa-solid fa-calendar-day me-2"></i>${group.label}
+                        </span>
+                        <span class="badge bg-primary bg-opacity-20 text-primary border border-primary border-opacity-30 rounded-pill px-2.5 py-1 small">
+                            ${group.items.length} Insiden
+                        </span>
+                    </div>
                 </td>
-                <td>${detailMessage}</td>
-                <td class="text-center">${waBadge}</td>
             `;
-            tbody.appendChild(tr);
+            tbody.appendChild(headerTr);
+
+            // Item Insiden dalam Tanggal Tersebut
+            group.items.forEach(inc => {
+                const isProblem = inc.status === 'PROBLEM';
+                const badgeClass = isProblem ? 'badge-down' : 'badge-up';
+                const iconClass = isProblem ? 'fa-triangle-exclamation' : 'fa-circle-check';
+                const statusLabel = isProblem ? 'PROBLEM' : 'RECOVERY';
+
+                const createdAtFormatted = formatDateTimeLocal(inc.created_at);
+
+                const waBadge = inc.notified_via_wa
+                    ? `<span class="badge badge-wa-sent px-2.5 py-1.5 small shadow-sm"><i class="fa-brands fa-whatsapp me-1" style="font-size: 0.875rem;"></i> Terkirim</span>`
+                    : `<span class="badge bg-secondary bg-opacity-20 text-secondary border border-secondary border-opacity-30 small"><i class="fa-solid fa-minus me-1"></i> N/A</span>`;
+
+                const detailMessage = isProblem
+                    ? `<span class="text-danger code-font small">${inc.error_message || 'Unreachable Target'}</span>`
+                    : `<span class="text-success code-font small"><i class="fa-solid fa-bolt me-1"></i> Latency: ${inc.response_time_ms ? inc.response_time_ms.toFixed(1) + ' ms' : 'OK'}</span>`;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="code-font small card-sub-text fw-semibold ps-4">${createdAtFormatted}</td>
+                    <td class="fw-bold card-title-text">${inc.service_name || 'Service #' + inc.service_id}</td>
+                    <td class="text-center">
+                        <span class="status-badge ${badgeClass}" style="font-size: 0.75rem;">
+                            <i class="fa-solid ${iconClass}"></i> ${statusLabel}
+                        </span>
+                    </td>
+                    <td>${detailMessage}</td>
+                    <td class="text-center">${waBadge}</td>
+                `;
+                tbody.appendChild(tr);
+            });
         });
     }
 

@@ -10,7 +10,7 @@ logger = logging.getLogger("DB_Migration")
 
 def run_migration():
     """
-    Menambahkan kolom-kolom baru enterprise Zabbix ke tabel database yang sudah ada tanpa merusak data lama.
+    Menambahkan kolom-kolom baru enterprise Zabbix dan MOR IV ke tabel database yang sudah ada tanpa merusak data lama.
     Sifatnya idempotent (aman dijalankan berulang kali).
     """
     # Reconfigure stdout for UTF-8 on Windows
@@ -32,6 +32,14 @@ def run_migration():
 
     # Definisi kolom baru untuk `monitored_services`
     services_new_columns = {
+        "region": {
+            "type_sql": "VARCHAR(255) DEFAULT 'MOR IV (Jateng & DIY)' NOT NULL",
+            "sqlite_type": "VARCHAR(255) NOT NULL DEFAULT 'MOR IV (Jateng & DIY)'"
+        },
+        "area": {
+            "type_sql": "VARCHAR(255) DEFAULT 'Semarang' NOT NULL",
+            "sqlite_type": "VARCHAR(255) NOT NULL DEFAULT 'Semarang'"
+        },
         "group_name": {
             "type_sql": "VARCHAR(255) DEFAULT 'General' NOT NULL",
             "sqlite_type": "VARCHAR(255) NOT NULL DEFAULT 'General'"
@@ -51,11 +59,19 @@ def run_migration():
         "max_retries": {
             "type_sql": "INTEGER DEFAULT 3 NOT NULL",
             "sqlite_type": "INTEGER NOT NULL DEFAULT 3"
+        },
+        "created_at": {
+            "type_sql": "TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL",
+            "sqlite_type": "DATETIME"
         }
     }
 
     # Definisi kolom baru untuk `incident_logs`
     incidents_new_columns = {
+        "status_code": {
+            "type_sql": "INTEGER",
+            "sqlite_type": "INTEGER"
+        },
         "severity": {
             "type_sql": "VARCHAR(20) DEFAULT 'HIGH' NOT NULL",
             "sqlite_type": "VARCHAR(20) NOT NULL DEFAULT 'HIGH'"

@@ -3,10 +3,29 @@ import sys
 import unittest
 import pandas as pd
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
-from database import init_db, SessionLocal
+from database import Base, get_db
 from models.monitoring import MonitoredService, IncidentLog
 from main import app
+
+SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL,
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool
+)
+TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+def override_get_db():
+    try:
+        db = TestingSessionLocal()
+        yield db
+    finally:
+        db.close()
 
 
 class TestImportAPI(unittest.TestCase):
@@ -17,15 +36,17 @@ class TestImportAPI(unittest.TestCase):
                 sys.stdout.reconfigure(encoding='utf-8')
             except Exception:
                 pass
-        init_db()
+        Base.metadata.create_all(bind=engine)
+        app.dependency_overrides[get_db] = override_get_db
         cls.client = TestClient(app)
 
+    @classmethod
+    def tearDownClass(cls):
+        app.dependency_overrides.clear()
+
     def setUp(self):
-        db = SessionLocal()
-        db.query(IncidentLog).delete()
-        db.query(MonitoredService).delete()
-        db.commit()
-        db.close()
+        Base.metadata.drop_all(bind=engine)
+        Base.metadata.create_all(bind=engine)
 
     def test_download_template(self):
         print("\n" + "=" * 65)
@@ -56,8 +77,7 @@ class TestImportAPI(unittest.TestCase):
         self.assertEqual(json_resp["imported_count"], 2)
         self.assertEqual(json_resp["failed_count"], 0)
 
-        # Check DB
-        db = SessionLocal()
+        db = TestingSessionLocal()
         count = db.query(MonitoredService).count()
         db.close()
         self.assertEqual(count, 2)
