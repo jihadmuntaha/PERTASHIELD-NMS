@@ -17,18 +17,36 @@
 {% endblock %}
 
 {% block content %}
+<style>
+    @keyframes pulseRed {
+        0% { box-shadow: 0 0 0 0 rgba(237, 28, 36, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(237, 28, 36, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(237, 28, 36, 0); }
+    }
+    .pulse-down-red {
+        animation: pulseRed 1.5s infinite;
+        background-color: #ed1c24 !important;
+        color: #ffffff !important;
+        font-weight: 700;
+    }
+    .pulse-dot-red {
+        box-shadow: 0 0 0 0 rgba(237, 28, 36, 0.7);
+        animation: pulseRed 1.5s infinite;
+    }
+</style>
+
 <!-- NOC COMMAND CENTER HEADER BANNER -->
 <div class="mb-4">
     <div class="alert alert-primary d-flex flex-wrap align-items-center justify-content-between p-3 border border-primary border-opacity-20 rounded-3 shadow-sm mb-0" style="background: var(--sidebar-brand-bg);">
         <div class="d-flex align-items-center gap-3">
-            <div class="p-2-5 rounded-3 d-flex align-items-center justify-content-center" style="background: rgba(0, 91, 170, 0.15); width: 48px; height: 48px;">
+            <div class="p-2-5 rounded-3 d-flex align-items-center justify-content-center" style="background: rgba(0, 91, 170, 0.25); width: 48px; height: 48px;">
                 <i class="fa-solid fa-shield-halved text-primary fs-3"></i>
             </div>
             <div>
                 <h5 class="mb-0 fw-extrabold card-title-text d-flex align-items-center gap-2">
                     Pertamina Shield - Network Operations Center (NOC)
                 </h5>
-                <small class="card-sub-text">Realtime Centralized Command Center & Endpoint Health Monitoring</small>
+                <small class="card-sub-text fw-semibold">Realtime Regional Command Center MOR IV (Jateng & DIY) & Endpoint Health Monitoring</small>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2 mt-2 mt-sm-0">
@@ -41,7 +59,24 @@
         </div>
     </div>
 </div>
-<!-- 4 METRICS OVERVIEW CARDS -->
+
+<!-- SECTION 1: AREA SUMMARY CARDS (MOR IV REGIONAL OVERVIEW) -->
+<div class="mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+        <h6 class="card-title-text mb-0 fw-extrabold text-uppercase code-font text-primary" style="letter-spacing: 0.5px; font-size: 0.85rem;">
+            <i class="fa-solid fa-map-location-dot me-1.5"></i> Ringkasan Area Operasional MOR IV (Jateng & DIY)
+        </h6>
+        <small class="card-sub-text fw-semibold">Klik kartu area untuk memfilter tabel layanan secara cepat</small>
+    </div>
+    <div class="row g-3" id="area-summary-cards-container">
+        <!-- Area Cards dynamically rendered here -->
+        <div class="col-12 text-center py-3 card-sub-text">
+            <i class="fa-solid fa-spinner fa-spin me-2"></i> Memuat statistik area MOR IV...
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 2: GLOBAL METRICS OVERVIEW CARDS -->
 <div class="row g-3 mb-4">
     <!-- Card 1: Total Endpoints -->
     <div class="col-12 col-sm-6 col-xl-3">
@@ -50,13 +85,13 @@
                 <div>
                     <span class="text-uppercase card-sub-text fw-bold code-font" style="font-size: 0.75rem; letter-spacing: 1px;">Total Endpoints</span>
                     <h2 class="fw-extrabold my-1 card-title-text" id="stat-total-services">0</h2>
-                    <span class="small card-sub-text"><i class="fa-solid fa-server me-1 text-primary"></i> Target Terdaftar</span>
+                    <span class="small card-sub-text fw-semibold"><i class="fa-solid fa-server me-1 text-primary"></i> Target Terdaftar</span>
                 </div>
-                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(0, 91, 170, 0.15); width: 56px; height: 56px;">
+                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(0, 91, 170, 0.2); width: 56px; height: 56px;">
                     <i class="fa-solid fa-network-wired text-primary fs-3"></i>
                 </div>
             </div>
-            <div class="progress mt-3" style="height: 4px; background: rgba(0, 91, 170, 0.1);">
+            <div class="progress mt-3" style="height: 4px; background: rgba(0, 91, 170, 0.15);">
                 <div class="progress-bar bg-primary" style="width: 100%;"></div>
             </div>
         </div>
@@ -69,13 +104,13 @@
                 <div>
                     <span class="text-uppercase card-sub-text fw-bold code-font" style="font-size: 0.75rem; letter-spacing: 1px;">Services UP</span>
                     <h2 class="fw-extrabold my-1 text-success" id="stat-services-up">0</h2>
-                    <span class="small card-sub-text"><i class="fa-solid fa-circle-check me-1 text-success"></i> Status Operational</span>
+                    <span class="small card-sub-text fw-semibold"><i class="fa-solid fa-circle-check me-1 text-success"></i> Status Operational</span>
                 </div>
-                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(16, 185, 129, 0.15); width: 56px; height: 56px;">
+                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(16, 185, 129, 0.2); width: 56px; height: 56px;">
                     <i class="fa-solid fa-circle-check text-success fs-3"></i>
                 </div>
             </div>
-            <div class="progress mt-3" style="height: 4px; background: rgba(16, 185, 129, 0.1);">
+            <div class="progress mt-3" style="height: 4px; background: rgba(16, 185, 129, 0.15);">
                 <div class="progress-bar bg-success" id="up-progress-bar" style="width: 0%;"></div>
             </div>
         </div>
@@ -88,13 +123,13 @@
                 <div>
                     <span class="text-uppercase card-sub-text fw-bold code-font" style="font-size: 0.75rem; letter-spacing: 1px;">Services DOWN</span>
                     <h2 class="fw-extrabold my-1 text-danger" id="stat-services-down">0</h2>
-                    <span class="small card-sub-text"><i class="fa-solid fa-triangle-exclamation me-1 text-danger"></i> Membutuhkan Tindakan</span>
+                    <span class="small card-sub-text fw-semibold"><i class="fa-solid fa-triangle-exclamation me-1 text-danger"></i> Membutuhkan Tindakan</span>
                 </div>
-                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(237, 28, 36, 0.15); width: 56px; height: 56px;">
+                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(237, 28, 36, 0.2); width: 56px; height: 56px;">
                     <i class="fa-solid fa-circle-xmark text-danger fs-3"></i>
                 </div>
             </div>
-            <div class="progress mt-3" style="height: 4px; background: rgba(237, 28, 36, 0.1);">
+            <div class="progress mt-3" style="height: 4px; background: rgba(237, 28, 36, 0.15);">
                 <div class="progress-bar bg-danger" id="down-progress-bar" style="width: 0%;"></div>
             </div>
         </div>
@@ -107,20 +142,20 @@
                 <div>
                     <span class="text-uppercase card-sub-text fw-bold code-font" style="font-size: 0.75rem; letter-spacing: 1px;">Avg Latency</span>
                     <h2 class="fw-extrabold my-1 text-warning" id="stat-avg-latency">0.0 ms</h2>
-                    <span class="small card-sub-text"><i class="fa-solid fa-bolt me-1 text-warning"></i> Rata-rata Respons</span>
+                    <span class="small card-sub-text fw-semibold"><i class="fa-solid fa-bolt me-1 text-warning"></i> Rata-rata Respons</span>
                 </div>
-                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(245, 158, 11, 0.15); width: 56px; height: 56px;">
+                <div class="rounded-4 p-3 d-flex align-items-center justify-content-center" style="background: rgba(245, 158, 11, 0.2); width: 56px; height: 56px;">
                     <i class="fa-solid fa-gauge-high text-warning fs-3"></i>
                 </div>
             </div>
-            <div class="progress mt-3" style="height: 4px; background: rgba(245, 158, 11, 0.1);">
+            <div class="progress mt-3" style="height: 4px; background: rgba(245, 158, 11, 0.15);">
                 <div class="progress-bar bg-warning" style="width: 100%;"></div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- LIVE SERVICES MANAGEMENT CARD -->
+<!-- SECTION 3: LIVE SERVICES MANAGEMENT CARD & TOOLBAR FILTERS -->
 <div class="row mb-4">
     <div class="col-12">
         <div class="noc-card p-4">
@@ -129,42 +164,61 @@
                     <h5 class="card-title-text mb-1 d-flex align-items-center gap-2">
                         <i class="fa-solid fa-list-check text-primary"></i> Daftar Live Services Monitoring
                     </h5>
-                    <small class="card-sub-text">Kelola endpoint target pemantauan, interval check, serta status kesehatan real-time</small>
+                    <small class="card-sub-text fw-semibold">Kelola endpoint target pemantauan, interval check, status severity, serta mode maintenance</small>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <input type="text" id="service-search" class="search-input form-control-sm" placeholder="Cari nama / URL target..." style="min-width: 220px;">
-                    <select id="service-status-filter" class="search-input form-control-sm">
-                        <option value="ALL">Semua Status</option>
-                        <option value="UP">Hanya UP</option>
-                        <option value="DOWN">Hanya DOWN</option>
-                        <option value="UNKNOWN">Hanya UNKNOWN</option>
+                    <!-- Search Input -->
+                    <div class="input-group input-group-sm" style="width: auto;">
+                        <span class="input-group-text search-input border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                        <input type="text" id="service-search" class="search-input form-control form-control-sm border-start-0" placeholder="Cari nama / URL target..." style="min-width: 180px;">
+                    </div>
+
+                    <!-- Area Filter Dropdown -->
+                    <select id="service-area-filter" class="search-input form-control-sm" style="min-width: 140px;">
+                        <option value="ALL">Semua Area</option>
+                        <option value="Semarang">Semarang (Pilot)</option>
+                        <option value="Solo">Solo</option>
+                        <option value="Tegal">Tegal</option>
+                        <option value="Cilacap">Cilacap</option>
+                        <option value="Yogyakarta">D.I. Yogyakarta</option>
                     </select>
-                    <button class="btn btn-outline-success btn-sm rounded-3 px-3 fw-bold d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#importServiceModal">
+
+                    <!-- Status Filter Dropdown -->
+                    <select id="service-status-filter" class="search-input form-control-sm" style="min-width: 140px;">
+                        <option value="ALL">Semua Status</option>
+                        <option value="UP">UP</option>
+                        <option value="WARNING">WARNING</option>
+                        <option value="DOWN">DOWN</option>
+                        <option value="MAINTENANCE">MAINTENANCE</option>
+                    </select>
+
+                    <button class="btn btn-outline-success btn-sm rounded-3 px-3 fw-bold d-flex align-items-center gap-1.5" data-bs-toggle="modal" data-bs-target="#importServiceModal">
                         <i class="fa-solid fa-file-excel"></i> Import CSV/Excel
                     </button>
-                    <button class="btn btn-primary btn-sm rounded-3 px-3 fw-bold d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#addServiceModal">
-                        <i class="fa-solid fa-plus"></i> Tambah Target Baru
+                    <button class="btn btn-primary btn-sm rounded-3 px-3 fw-bold d-flex align-items-center gap-1.5" data-bs-toggle="modal" data-bs-target="#addServiceModal">
+                        <i class="fa-solid fa-plus"></i> Tambah Target
                     </button>
                 </div>
             </div>
 
             <!-- Table Container -->
-            <div class="table-responsive rounded-3 border" style="max-height: 480px; overflow-y: auto;">
-                <table class="table noc-table align-middle">
+            <div class="table-responsive rounded-3 border" style="max-height: 520px; overflow-y: auto;">
+                <table class="table noc-table align-middle mb-0">
                     <thead>
                         <tr>
                             <th>Nama Layanan</th>
+                            <th>Area & Group</th>
                             <th>URL Target</th>
                             <th>Tipe Check</th>
                             <th class="text-end">Latensi (ms)</th>
-                            <th class="text-center">Status</th>
+                            <th class="text-center">Status & Severity</th>
                             <th>Terakhir Dicek</th>
                             <th class="text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="live-services-body">
                         <tr>
-                            <td colspan="7" class="text-center py-4 card-sub-text">
+                            <td colspan="8" class="text-center py-4 card-sub-text">
                                 <i class="fa-solid fa-spinner fa-spin me-2 fs-5"></i> Memuat data target monitoring...
                             </td>
                         </tr>
@@ -175,18 +229,26 @@
     </div>
 </div>
 
-<!-- INCIDENT LOGS HISTORY CARD -->
+<!-- SECTION 4: INCIDENT LOGS HISTORY & PROBLEM ACKNOWLEDGMENT -->
 <div class="row">
     <div class="col-12">
         <div class="noc-card p-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                 <div>
                     <h5 class="card-title-text mb-1 d-flex align-items-center gap-2">
-                        <i class="fa-solid fa-clock-rotate-left text-danger"></i> Riwayat Gangguan (Incident Logs)
+                        <i class="fa-solid fa-clock-rotate-left text-danger"></i> Riwayat Gangguan & Problem Acknowledgment (ACK)
                     </h5>
-                    <small class="card-sub-text">Catatan histori insiden problem & recovery per hari serta notifikasi alert WhatsApp</small>
+                    <small class="card-sub-text fw-semibold">Kelola insiden aktif, klaim penanganan engineer (ACK), serta riwayat notifikasi alert</small>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <!-- Unacknowledged Toggle Filter -->
+                    <div class="form-check form-switch me-2 mb-0 bg-warning bg-opacity-10 px-3 py-1.5 rounded-pill border border-warning border-opacity-30">
+                        <input class="form-check-input cursor-pointer me-2" type="checkbox" role="switch" id="incident-unack-filter" onchange="fetchIncidents()">
+                        <label class="form-check-label fw-bold text-warning small cursor-pointer" for="incident-unack-filter">
+                            <i class="fa-solid fa-filter me-1"></i> Hanya Belum Di-ACK
+                        </label>
+                    </div>
+
                     <!-- Quick Date Filter Buttons -->
                     <div class="btn-group btn-group-sm me-1" role="group" aria-label="Filter Tanggal">
                         <button type="button" class="btn btn-outline-primary active btn-quick-date" id="btn-date-all" onclick="setQuickDateFilter('ALL')">Semua Tanggal</button>
@@ -210,8 +272,8 @@
             </div>
 
             <!-- Incident Table Container -->
-            <div class="table-responsive rounded-3 border" style="max-height: 420px; overflow-y: auto;">
-                <table class="table noc-table align-middle">
+            <div class="table-responsive rounded-3 border" style="max-height: 460px; overflow-y: auto;">
+                <table class="table noc-table align-middle mb-0">
                     <thead>
                         <tr>
                             <th>Waktu Insiden</th>
@@ -219,11 +281,12 @@
                             <th class="text-center">Status Log</th>
                             <th>Pesan Error / Latency</th>
                             <th class="text-center">Alert WA</th>
+                            <th class="text-center">Status ACK / Klaim</th>
                         </tr>
                     </thead>
                     <tbody id="incident-logs-body">
                         <tr>
-                            <td colspan="5" class="text-center py-4 card-sub-text">
+                            <td colspan="6" class="text-center py-4 card-sub-text">
                                 <i class="fa-solid fa-spinner fa-spin me-2 fs-5"></i> Memuat riwayat log insiden...
                             </td>
                         </tr>
@@ -234,7 +297,7 @@
     </div>
 </div>
 
-<!-- MODAL: TAMBAH TARGET MONITORING BARU -->
+<!-- MODAL 1: TAMBAH TARGET MONITORING BARU -->
 <div class="modal fade" id="addServiceModal" tabindex="-1" aria-labelledby="addServiceModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content noc-card border-primary" style="background: var(--bg-card);">
@@ -248,7 +311,24 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label for="add_name" class="form-label card-title-text fw-bold small">Nama Service / Target</label>
-                        <input type="text" class="form-control search-input" id="add_name" placeholder="Contoh: Pertamina Core API Gateway" required>
+                        <input type="text" class="form-control search-input" id="add_name" placeholder="Contoh: Semarang Fuel Terminal API" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="add_area" class="form-label card-title-text fw-bold small">Area MOR IV</label>
+                            <select class="form-select search-input" id="add_area">
+                                <option value="Semarang" selected>Semarang (Pilot)</option>
+                                <option value="Solo">Solo</option>
+                                <option value="Tegal">Tegal</option>
+                                <option value="Cilacap">Cilacap</option>
+                                <option value="Yogyakarta">D.I. Yogyakarta</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="add_group_name" class="form-label card-title-text fw-bold small">Group / Kategori</label>
+                            <input type="text" class="form-control search-input" id="add_group_name" placeholder="Contoh: Fuel Terminal" value="Fuel Terminal">
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -298,7 +378,7 @@
     </div>
 </div>
 
-<!-- MODAL: EDIT TARGET MONITORING -->
+<!-- MODAL 2: EDIT TARGET MONITORING -->
 <div class="modal fade" id="editServiceModal" tabindex="-1" aria-labelledby="editServiceModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content noc-card border-info" style="background: var(--bg-card);">
@@ -314,6 +394,23 @@
                     <div class="mb-3">
                         <label for="edit_name" class="form-label card-title-text fw-bold small">Nama Service / Target</label>
                         <input type="text" class="form-control search-input" id="edit_name" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="edit_area" class="form-label card-title-text fw-bold small">Area MOR IV</label>
+                            <select class="form-select search-input" id="edit_area">
+                                <option value="Semarang">Semarang</option>
+                                <option value="Solo">Solo</option>
+                                <option value="Tegal">Tegal</option>
+                                <option value="Cilacap">Cilacap</option>
+                                <option value="Yogyakarta">D.I. Yogyakarta</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="edit_group_name" class="form-label card-title-text fw-bold small">Group / Kategori</label>
+                            <input type="text" class="form-control search-input" id="edit_group_name">
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -361,7 +458,9 @@
             </form>
         </div>
     </div>
-<!-- MODAL: BULK IMPORT TARGET MONITORING VIA CSV & EXCEL -->
+</div>
+
+<!-- MODAL 3: BULK IMPORT TARGET MONITORING VIA CSV & EXCEL -->
 <div class="modal fade" id="importServiceModal" tabindex="-1" aria-labelledby="importServiceModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content noc-card border-success" style="background: var(--bg-card);">
@@ -374,36 +473,33 @@
             <form id="import-service-form" onsubmit="handleImportServices(event)">
                 <div class="modal-body">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="card-sub-text small">Upload file target massal format <code>.csv</code> atau <code>.xlsx</code></span>
+                        <span class="card-sub-text small fw-semibold">Upload file target massal format <code>.csv</code> atau <code>.xlsx</code></span>
                         <a href="/api/v1/services/template" class="btn btn-sm btn-outline-info rounded-pill px-3 py-1 fw-bold small" download>
                             <i class="fa-solid fa-download me-1"></i> Download Template CSV
                         </a>
                     </div>
 
-                    <!-- Dropzone -->
                     <div class="border-2 border-dashed border-secondary border-opacity-50 rounded-3 p-4 text-center cursor-pointer mb-3" 
                          id="import-dropzone" 
                          style="background: rgba(16, 185, 129, 0.04); border-style: dashed !important;"
                          onclick="document.getElementById('import_file_input').click()">
                         <i class="fa-solid fa-cloud-arrow-up fs-1 text-success mb-2 d-block"></i>
                         <h6 class="fw-bold card-title-text mb-1">Klik atau Drag & Drop File CSV / Excel Di Sini</h6>
-                        <small class="card-sub-text d-block">Mendukung format .csv, .xlsx, .xls</small>
+                        <small class="card-sub-text d-block fw-semibold">Mendukung format .csv, .xlsx, .xls</small>
                         <input type="file" id="import_file_input" accept=".csv, .xlsx, .xls" class="d-none" onchange="previewImportFile(this)">
                     </div>
 
-                    <!-- File Preview Badge -->
                     <div id="import-file-preview" class="alert alert-success d-none py-2 px-3 align-items-center justify-content-between mb-3 rounded-3">
                         <div class="d-flex align-items-center gap-2 overflow-hidden">
                             <i class="fa-solid fa-file-csv text-success fs-5 flex-shrink-0"></i>
                             <div class="text-truncate">
                                 <span class="fw-bold code-font text-success small" id="preview-filename">filename.csv</span>
-                                <small class="text-muted d-block" id="preview-filesize">0 KB</small>
+                                <small class="text-muted d-block fw-semibold" id="preview-filesize">0 KB</small>
                             </div>
                         </div>
                         <button type="button" class="btn-close btn-close-white ms-2" onclick="clearImportFile()"></button>
                     </div>
 
-                    <!-- Import Result Log Container -->
                     <div id="import-result-alert" class="d-none mt-3"></div>
                 </div>
                 <div class="modal-footer border-top border-secondary border-opacity-25">
@@ -416,24 +512,105 @@
         </div>
     </div>
 </div>
+
+<!-- MODAL 4: MAINTENANCE MODE CONFIGURATION -->
+<div class="modal fade" id="maintenanceModal" tabindex="-1" aria-labelledby="maintenanceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content noc-card border-info" style="background: var(--bg-card);">
+            <div class="modal-header border-bottom border-secondary border-opacity-25">
+                <h5 class="modal-title card-title-text fw-extrabold d-flex align-items-center gap-2" id="maintenanceModalLabel">
+                    <i class="fa-solid fa-wrench text-info"></i> Pengaturan Maintenance Mode
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form onsubmit="submitMaintenanceForm(event)">
+                <div class="modal-body">
+                    <p class="card-sub-text fw-semibold mb-3">
+                        Aktifkan mode pemeliharaan (maintenance) untuk target <strong id="maint_service_name" class="text-info">Service</strong>. Alert gangguan akan ditangguhkan selama mode ini aktif.
+                    </p>
+
+                    <div class="mb-3">
+                        <label for="maint_duration" class="form-label card-title-text fw-bold small">Durasi Pemeliharaan (Menit)</label>
+                        <select class="form-select search-input" id="maint_duration">
+                            <option value="0">Tanpa Batas Waktu (Manual Stop)</option>
+                            <option value="30">30 Menit</option>
+                            <option value="60" selected>1 Jam (60 Menit)</option>
+                            <option value="120">2 Jam (120 Menit)</option>
+                            <option value="240">4 Jam (240 Menit)</option>
+                            <option value="1440">24 Jam (1 Hari)</option>
+                        </select>
+                        <small class="card-sub-text d-block mt-1 fw-semibold">Pilih durasi otomatis di mana sistem akan kembali memantau target.</small>
+                    </div>
+                </div>
+                <div class="modal-footer border-top border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-info text-white btn-sm rounded-3 px-4 fw-bold">
+                        <i class="fa-solid fa-check me-1"></i> Aktifkan Maintenance
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 5: PROBLEM ACKNOWLEDGMENT (ACK) -->
+<div class="modal fade" id="ackIncidentModal" tabindex="-1" aria-labelledby="ackIncidentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content noc-card border-warning" style="background: var(--bg-card);">
+            <div class="modal-header border-bottom border-secondary border-opacity-25">
+                <h5 class="modal-title card-title-text fw-extrabold d-flex align-items-center gap-2" id="ackIncidentModalLabel">
+                    <i class="fa-solid fa-hand-holding-hand text-warning"></i> Problem Acknowledgment (ACK)
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form onsubmit="handleAckIncident(event)">
+                <div class="modal-body">
+                    <div class="alert alert-warning p-2.5 rounded-3 mb-3">
+                        <small class="d-block fw-bold"><i class="fa-solid fa-triangle-exclamation me-1"></i> Mengklaim Penanganan Insiden:</small>
+                        <span id="ack_incident_service" class="fw-extrabold code-font">Service Name</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="ack_engineer_name" class="form-label card-title-text fw-bold small">Nama PIC / Engineer Penangan <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control search-input" id="ack_engineer_name" placeholder="Contoh: Budi Santoso (NOC Engineer)" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="ack_notes" class="form-label card-title-text fw-bold small">Catatan Investigasi / Penanganan</label>
+                        <textarea class="form-control search-input" id="ack_notes" rows="3" placeholder="Contoh: Sedang dilakukan pengecekan kabel FO di lokasi FT Semarang..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-warning text-dark btn-sm rounded-3 px-4 fw-bold" id="btn-submit-ack">
+                        <i class="fa-solid fa-user-check me-1"></i> Klaim & Acknowledge
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
     let rawServices = [];
     let rawIncidents = [];
+    let regionSummaryData = null;
     let countdownSec = 15;
     let timerInterval = null;
+    let currentQuickDate = 'ALL';
 
     document.addEventListener('DOMContentLoaded', () => {
         refreshAllData();
 
-        // Register filter listeners
-        document.getElementById('service-search').addEventListener('input', renderServicesTable);
-        document.getElementById('service-status-filter').addEventListener('change', renderServicesTable);
-        document.getElementById('incident-status-filter').addEventListener('change', renderIncidentsTable);
+        // Register dynamic filter event listeners
+        document.getElementById('service-search')?.addEventListener('input', () => { fetchServices(); });
+        document.getElementById('service-area-filter')?.addEventListener('change', () => { fetchServices(); });
+        document.getElementById('service-status-filter')?.addEventListener('change', () => { fetchServices(); });
+        document.getElementById('incident-status-filter')?.addEventListener('change', () => { renderIncidentsTable(); });
 
-        // Auto refresh countdown timer
+        // Auto refresh countdown timer (15 seconds interval)
         timerInterval = setInterval(() => {
             countdownSec--;
             const timerElem = document.getElementById('auto-refresh-timer');
@@ -452,6 +629,7 @@
 
         try {
             await Promise.all([
+                fetchRegionSummary(),
                 fetchStats(),
                 fetchServices(),
                 fetchIncidents()
@@ -464,33 +642,139 @@
         }
     }
 
-    async function fetchStats() {
-        const res = await fetch('/api/v1/stats');
-        if (!res.ok) return;
-        const data = await res.json();
-
-        document.getElementById('stat-total-services').innerText = data.total_services;
-        document.getElementById('stat-services-up').innerText = data.total_up;
-        document.getElementById('stat-services-down').innerText = data.total_down;
-        document.getElementById('stat-avg-latency').innerText = data.avg_response_time_ms.toFixed(1) + ' ms';
-
-        const total = data.total_services || 1;
-        const upPct = Math.round((data.total_up / total) * 100);
-        const downPct = Math.round((data.total_down / total) * 100);
-
-        document.getElementById('up-progress-bar').style.width = upPct + '%';
-        document.getElementById('down-progress-bar').style.width = downPct + '%';
+    // 1. FETCH REGION SUMMARY (MOR IV AREA CARDS)
+    async function fetchRegionSummary() {
+        try {
+            const res = await fetch('/api/v1/regions/summary');
+            if (!res.ok) return;
+            regionSummaryData = await res.json();
+            renderAreaSummaryCards();
+        } catch (err) {
+            console.error('Error fetching region summary:', err);
+        }
     }
 
+    function renderAreaSummaryCards() {
+        const container = document.getElementById('area-summary-cards-container');
+        if (!container || !regionSummaryData || !regionSummaryData.areas) return;
+
+        container.innerHTML = '';
+
+        regionSummaryData.areas.forEach(areaData => {
+            const healthPct = areaData.health_percentage !== undefined ? areaData.health_percentage : 100;
+            const total = areaData.total_services || 0;
+            const up = areaData.services_up || 0;
+            const down = areaData.services_down || 0;
+            const warning = areaData.services_warning || 0;
+            const maintenance = areaData.services_maintenance || 0;
+
+            let statusBadge = '<span class="badge badge-up px-2.5 py-1.5"><i class="fa-solid fa-shield-check me-1"></i> HEALTHY</span>';
+            let cardBorderClass = 'border-start border-4 border-success';
+            let cardBgGlow = 'rgba(16, 185, 129, 0.05)';
+            let healthColorClass = 'text-success';
+
+            if (down > 0) {
+                statusBadge = `<span class="badge badge-down pulse-dot-red px-2.5 py-1.5"><i class="fa-solid fa-triangle-exclamation me-1"></i> ${down} DOWN</span>`;
+                cardBorderClass = 'border-start border-4 border-danger';
+                cardBgGlow = 'rgba(237, 28, 36, 0.06)';
+                healthColorClass = 'text-danger';
+            } else if (warning > 0 || healthPct < 100) {
+                statusBadge = `<span class="badge badge-warning px-2.5 py-1.5"><i class="fa-solid fa-circle-exclamation me-1"></i> ${warning} WARN</span>`;
+                cardBorderClass = 'border-start border-4 border-warning';
+                cardBgGlow = 'rgba(245, 158, 11, 0.06)';
+                healthColorClass = 'text-warning';
+            }
+
+            const areaDisplay = areaData.area === 'Yogyakarta' ? 'D.I. Yogyakarta' : areaData.area;
+
+            const cardCol = document.createElement('div');
+            cardCol.className = 'col-12 col-sm-6 col-lg-4 col-xl';
+            cardCol.innerHTML = `
+                <div class="noc-card p-3 h-100 position-relative overflow-hidden ${cardBorderClass}" style="background: var(--bg-card); background-image: linear-gradient(135deg, ${cardBgGlow} 0%, transparent 100%); cursor: pointer;" onclick="filterByArea('${areaData.area}')" title="Klik untuk memfilter area ${areaDisplay}">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="fw-extrabold card-title-text fs-6 d-flex align-items-center gap-1.5">
+                            <i class="fa-solid fa-location-dot text-primary"></i> ${areaDisplay}
+                        </span>
+                        ${statusBadge}
+                    </div>
+                    <div class="d-flex align-items-baseline justify-content-between mb-2">
+                        <div>
+                            <h3 class="fw-black my-0 ${healthColorClass}">${healthPct.toFixed(1)}%</h3>
+                            <small class="card-sub-text code-font fw-semibold" style="font-size: 0.75rem;">Health Index</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold code-font text-title fs-5">${total}</span>
+                            <small class="card-sub-text d-block fw-semibold" style="font-size: 0.7rem;">Total Target</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-1.5 pt-2 border-top border-secondary border-opacity-15 code-font" style="font-size: 0.72rem;">
+                        <span class="text-success fw-bold"><i class="fa-solid fa-arrow-up me-0.5"></i>${up} UP</span>
+                        <span class="text-secondary mx-0.5">•</span>
+                        <span class="text-warning fw-bold"><i class="fa-solid fa-triangle-exclamation me-0.5"></i>${warning} WARN</span>
+                        <span class="text-secondary mx-0.5">•</span>
+                        <span class="text-danger fw-bold"><i class="fa-solid fa-arrow-down me-0.5"></i>${down} DOWN</span>
+                        ${maintenance > 0 ? `<span class="text-secondary mx-0.5">•</span><span class="text-info fw-bold"><i class="fa-solid fa-wrench me-0.5"></i>${maintenance} MAINT</span>` : ''}
+                    </div>
+                </div>
+            `;
+            container.appendChild(cardCol);
+        });
+    }
+
+    function filterByArea(areaName) {
+        const areaSelect = document.getElementById('service-area-filter');
+        if (areaSelect) {
+            areaSelect.value = areaName;
+            fetchServices();
+        }
+    }
+
+    // 2. FETCH GLOBAL STATS
+    async function fetchStats() {
+        try {
+            const res = await fetch('/api/v1/stats');
+            if (!res.ok) return;
+            const data = await res.json();
+
+            document.getElementById('stat-total-services').innerText = data.total_services;
+            document.getElementById('stat-services-up').innerText = data.total_up;
+            document.getElementById('stat-services-down').innerText = data.total_down;
+            document.getElementById('stat-avg-latency').innerText = data.avg_response_time_ms.toFixed(1) + ' ms';
+
+            const total = data.total_services || 1;
+            const upPct = Math.round((data.total_up / total) * 100);
+            const downPct = Math.round((data.total_down / total) * 100);
+
+            document.getElementById('up-progress-bar').style.width = upPct + '%';
+            document.getElementById('down-progress-bar').style.width = downPct + '%';
+        } catch (err) {
+            console.error('Error fetching stats:', err);
+        }
+    }
+
+    // 3. FETCH LIVE SERVICES WITH DYNAMIC FILTERS
     async function fetchServices() {
-        const res = await fetch('/api/v1/services');
-        if (!res.ok) return;
-        rawServices = await res.json();
-        renderServicesTable();
+        const search = document.getElementById('service-search')?.value.trim() || '';
+        const area = document.getElementById('service-area-filter')?.value || 'ALL';
+        const status = document.getElementById('service-status-filter')?.value || 'ALL';
+
+        const url = new URL('/api/v1/services', window.location.origin);
+        if (area && area !== 'ALL') url.searchParams.append('area', area);
+        if (status && status !== 'ALL') url.searchParams.append('status', status);
+        if (search) url.searchParams.append('search', search);
+
+        try {
+            const res = await fetch(url.toString());
+            if (!res.ok) return;
+            rawServices = await res.json();
+            renderServicesTable();
+        } catch (err) {
+            console.error('Error fetching services:', err);
+        }
     }
 
     function formatDateTimeLocal(dateStr) {
-        if (!dateStr) return '<span class="text-muted small">Belum dicek</span>';
+        if (!dateStr) return '<span class="card-sub-text small fw-semibold">Belum dicek</span>';
         let str = String(dateStr).trim();
         if (!str.endsWith('Z') && !str.includes('+') && !/T.*\d{2}-\d{2}/.test(str) && !/T.*\d{2}:\d{2}[+\-]/.test(str)) {
             str = str.replace(' ', 'T') + 'Z';
@@ -509,73 +793,107 @@
     }
 
     function renderServicesTable() {
-        const search = document.getElementById('service-search').value.toLowerCase().trim();
-        const statusFilter = document.getElementById('service-status-filter').value;
         const tbody = document.getElementById('live-services-body');
-
-        const filtered = rawServices.filter(svc => {
-            const matchSearch = svc.name.toLowerCase().includes(search) || svc.target_url.toLowerCase().includes(search);
-            const matchStatus = (statusFilter === 'ALL') || (svc.current_status === statusFilter);
-            return matchSearch && matchStatus;
-        });
+        if (!tbody) return;
 
         tbody.innerHTML = '';
 
-        if (filtered.length === 0) {
+        if (!rawServices || rawServices.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="7" class="text-center py-4 card-sub-text">
+                    <td colspan="8" class="text-center py-4 card-sub-text fw-semibold">
                         <i class="fa-solid fa-folder-open me-2 fs-4 d-block mb-2 text-primary"></i>
-                        Tidak ada target monitoring yang sesuai.
+                        Tidak ada target monitoring yang sesuai dengan filter.
                     </td>
                 </tr>`;
             return;
         }
 
-        filtered.forEach(svc => {
+        rawServices.forEach(svc => {
+            const isMaint = svc.is_maintenance || false;
             const isUp = svc.current_status === 'UP';
             const isDown = svc.current_status === 'DOWN';
+            const isWarn = svc.current_status === 'WARNING';
+            const severity = (svc.severity || 'WARNING').toUpperCase();
 
+            // Status & Severity Badge
             let badgeHtml = '';
-            if (isUp) {
-                badgeHtml = `<span class="status-badge badge-up"><i class="fa-solid fa-circle-check text-success me-1"></i> UP</span>`;
+            if (isMaint) {
+                badgeHtml = `<span class="badge badge-maint px-2.5 py-1.5 code-font">
+                    <i class="fa-solid fa-wrench me-1"></i> MAINTENANCE
+                </span>`;
+            } else if (isUp) {
+                badgeHtml = `<span class="badge badge-up px-2.5 py-1.5 code-font">
+                    <i class="fa-solid fa-circle-check me-1"></i> UP
+                </span>`;
+            } else if (isWarn) {
+                badgeHtml = `<span class="badge badge-warning px-2.5 py-1.5 code-font">
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i> WARNING
+                </span>`;
             } else if (isDown) {
-                badgeHtml = `<span class="status-badge badge-down"><i class="fa-solid fa-circle-exclamation text-danger me-1"></i> DOWN</span>`;
+                if (severity === 'DISASTER') {
+                    badgeHtml = `<span class="badge pulse-down-red px-2.5 py-1.5 code-font shadow">
+                        <i class="fa-solid fa-radiation me-1 fa-bounce"></i> DOWN (DISASTER)
+                    </span>`;
+                } else {
+                    badgeHtml = `<span class="badge badge-down px-2.5 py-1.5 code-font shadow-sm">
+                        <i class="fa-solid fa-circle-xmark me-1"></i> DOWN (HIGH)
+                    </span>`;
+                }
             } else {
-                badgeHtml = `<span class="status-badge bg-secondary bg-opacity-20 text-secondary border border-secondary border-opacity-30"><i class="fa-solid fa-question-circle me-1"></i> UNKNOWN</span>`;
+                badgeHtml = `<span class="badge badge-unknown px-2.5 py-1.5 code-font">
+                    <i class="fa-solid fa-question-circle me-1"></i> UNKNOWN
+                </span>`;
             }
+
+            const areaBadge = `<span class="badge badge-area code-font" style="font-size: 0.72rem;">${svc.area || 'Semarang'}</span>`;
+            const groupBadge = `<span class="badge badge-group code-font" style="font-size: 0.72rem;">${svc.group_name || 'General'}</span>`;
 
             const latencyDisplay = svc.last_response_time_ms !== null && svc.last_response_time_ms !== undefined
                 ? `<span class="code-font fw-bold ${svc.last_response_time_ms > 1000 ? 'text-warning' : 'text-success'}">${svc.last_response_time_ms.toFixed(1)} ms</span>`
-                : `<span class="code-font text-muted small">N/A</span>`;
+                : `<span class="code-font text-muted small fw-semibold">N/A</span>`;
 
             const lastCheckedDisplay = formatDateTimeLocal(svc.last_check_at);
 
+            const maintSwitch = `
+                <div class="form-check form-switch d-inline-block align-middle me-1 mb-0" title="${isMaint ? 'Matikan Mode Maintenance' : 'Aktifkan Mode Maintenance'}">
+                    <input class="form-check-input cursor-pointer" type="checkbox" role="switch" ${isMaint ? 'checked' : ''} onchange="openMaintenanceModal(${svc.id}, ${!isMaint})">
+                </div>
+            `;
+
             const tr = document.createElement('tr');
+            if (isMaint) tr.className = 'table-active opacity-75';
             tr.innerHTML = `
                 <td class="fw-bold card-title-text">
                     <i class="fa-solid fa-server me-2 text-primary"></i>${svc.name}
                     ${!svc.is_active ? '<span class="badge bg-secondary text-light ms-1 small">Non-Aktif</span>' : ''}
                 </td>
-                <td class="code-font small card-sub-text" style="max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                    <a href="${svc.target_url}" target="_blank" class="text-decoration-none text-info" title="${svc.target_url}">
+                <td>
+                    <div class="d-flex flex-wrap gap-1 align-items-center">
+                        ${areaBadge}
+                        ${groupBadge}
+                    </div>
+                </td>
+                <td class="code-font small card-sub-text" style="max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                    <a href="${svc.target_url}" target="_blank" class="text-decoration-none text-info fw-bold" title="${svc.target_url}">
                         ${svc.target_url} <i class="fa-solid fa-up-right-from-square ms-1" style="font-size: 0.7rem;"></i>
                     </a>
                 </td>
                 <td>
-                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-30 code-font" style="font-size: 0.75rem;">
-                        ${svc.check_type} (${svc.interval_seconds}s)
+                    <span class="badge badge-area code-font" style="font-size: 0.75rem;">
+                        ${svc.check_type || 'HTTP'} (${svc.interval_seconds || 30}s)
                     </span>
                 </td>
                 <td class="text-end">${latencyDisplay}</td>
                 <td class="text-center">${badgeHtml}</td>
-                <td class="code-font small card-sub-text">${lastCheckedDisplay}</td>
+                <td class="code-font small card-sub-text fw-semibold">${lastCheckedDisplay}</td>
                 <td class="text-center">
-                    <div class="btn-group btn-group-sm">
-                        <button class="btn btn-outline-info rounded-2 me-1" onclick="openEditModal(${svc.id})" title="Edit Service">
+                    <div class="d-flex align-items-center justify-content-center gap-1">
+                        ${maintSwitch}
+                        <button class="btn btn-sm btn-outline-info rounded-2 p-1 px-2" onclick="openEditModal(${svc.id})" title="Edit Service">
                             <i class="fa-solid fa-pen-to-square"></i>
                         </button>
-                        <button class="btn btn-outline-danger rounded-2" onclick="handleDeleteService(${svc.id}, '${svc.name.replace(/'/g, "\\'")}')" title="Hapus Service">
+                        <button class="btn btn-sm btn-outline-danger rounded-2 p-1 px-2" onclick="handleDeleteService(${svc.id}, '${svc.name.replace(/'/g, "\\'")}')" title="Hapus Service">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>
@@ -585,8 +903,61 @@
         });
     }
 
-    let currentQuickDate = 'ALL';
+    // MAINTENANCE MODE MODAL & ACTION
+    let pendingMaintenanceServiceId = null;
 
+    function openMaintenanceModal(serviceId, enable) {
+        pendingMaintenanceServiceId = serviceId;
+        const svc = rawServices.find(s => s.id === serviceId);
+
+        if (!enable) {
+            // Immediately toggle off maintenance
+            toggleMaintenance(serviceId, false, 0);
+            return;
+        }
+
+        if (svc) {
+            document.getElementById('maint_service_name').innerText = svc.name;
+        }
+        document.getElementById('maint_duration').value = 60;
+        const modal = new bootstrap.Modal(document.getElementById('maintenanceModal'));
+        modal.show();
+    }
+
+    async function submitMaintenanceForm(e) {
+        if (e) e.preventDefault();
+        const duration = parseInt(document.getElementById('maint_duration').value, 10) || 0;
+        if (pendingMaintenanceServiceId) {
+            await toggleMaintenance(pendingMaintenanceServiceId, true, duration);
+            const modalElem = document.getElementById('maintenanceModal');
+            const modal = bootstrap.Modal.getInstance(modalElem);
+            if (modal) modal.hide();
+        }
+    }
+
+    async function toggleMaintenance(serviceId, isMaintenance, durationMinutes = 0) {
+        try {
+            const res = await fetch(`/api/v1/services/${serviceId}/maintenance`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    is_maintenance: isMaintenance,
+                    duration_minutes: durationMinutes
+                })
+            });
+
+            if (res.ok) {
+                refreshAllData();
+            } else {
+                const errData = await res.json();
+                alert('Gagal memperbarui maintenance mode: ' + (errData.detail || 'Terjadi kesalahan.'));
+            }
+        } catch (err) {
+            alert('Gagal menghubungi server: ' + err.message);
+        }
+    }
+
+    // 4. INCIDENT LOGS & PROBLEM ACKNOWLEDGMENT (ACK)
     function setQuickDateFilter(mode) {
         currentQuickDate = mode;
         const picker = document.getElementById('incident-date-picker');
@@ -644,18 +1015,29 @@
     }
 
     async function fetchIncidents() {
-        const res = await fetch('/api/v1/incidents?limit=200');
-        if (!res.ok) return;
-        rawIncidents = await res.json();
-        renderIncidentsTable();
+        const unackOnly = document.getElementById('incident-unack-filter')?.checked || false;
+        const url = new URL('/api/v1/incidents', window.location.origin);
+        url.searchParams.append('limit', '200');
+        if (unackOnly) {
+            url.searchParams.append('unacknowledged_only', 'true');
+        }
+
+        try {
+            const res = await fetch(url.toString());
+            if (!res.ok) return;
+            rawIncidents = await res.json();
+            renderIncidentsTable();
+        } catch (err) {
+            console.error('Error fetching incidents:', err);
+        }
     }
 
     function renderIncidentsTable() {
-        const statusFilter = document.getElementById('incident-status-filter').value;
-        const datePickerVal = document.getElementById('incident-date-picker').value;
+        const statusFilter = document.getElementById('incident-status-filter')?.value || 'ALL';
+        const datePickerVal = document.getElementById('incident-date-picker')?.value || '';
         const tbody = document.getElementById('incident-logs-body');
+        if (!tbody) return;
 
-        // Filter berdasarkan status & tanggal yang dipilih
         const filtered = rawIncidents.filter(inc => {
             const matchesStatus = (statusFilter === 'ALL') || (inc.status === statusFilter);
 
@@ -670,8 +1052,7 @@
                     const y = incDate.getFullYear();
                     const m = String(incDate.getMonth() + 1).padStart(2, '0');
                     const d = String(incDate.getDate()).padStart(2, '0');
-                    const incDateStr = `${y}-${m}-${d}`;
-                    matchesDate = (incDateStr === datePickerVal);
+                    matchesDate = (`${y}-${m}-${d}` === datePickerVal);
                 }
             }
             return matchesStatus && matchesDate;
@@ -682,7 +1063,7 @@
         if (filtered.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="5" class="text-center py-4 card-sub-text">
+                    <td colspan="6" class="text-center py-4 card-sub-text fw-semibold">
                         <i class="fa-solid fa-calendar-xmark me-2 fs-4 d-block mb-2 text-primary"></i>
                         Tidak ada riwayat insiden tercatat pada filter ini.
                     </td>
@@ -690,7 +1071,6 @@
             return;
         }
 
-        // Kelompokkan insiden per hari/tanggal (YYYY-MM-DD)
         const groupedByDate = {};
         const todayNow = new Date();
         const todayKey = `${todayNow.getFullYear()}-${String(todayNow.getMonth() + 1).padStart(2, '0')}-${String(todayNow.getDate()).padStart(2, '0')}`;
@@ -715,13 +1095,9 @@
                 key = `${y}-${m}-${d}`;
 
                 const fullDateStr = incDate.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
-                if (key === todayKey) {
-                    label = `Hari Ini — ${fullDateStr}`;
-                } else if (key === yestKey) {
-                    label = `Kemarin — ${fullDateStr}`;
-                } else {
-                    label = fullDateStr;
-                }
+                if (key === todayKey) label = `Hari Ini — ${fullDateStr}`;
+                else if (key === yestKey) label = `Kemarin — ${fullDateStr}`;
+                else label = fullDateStr;
             }
 
             if (!groupedByDate[key]) {
@@ -730,22 +1106,20 @@
             groupedByDate[key].items.push(inc);
         });
 
-        // Urutkan tanggal dari yang terbaru di atas (descending)
         const sortedKeys = Object.keys(groupedByDate).sort().reverse();
 
         sortedKeys.forEach(dateKey => {
             const group = groupedByDate[dateKey];
 
-            // Header Pembatas Kelompok Tanggal
             const headerTr = document.createElement('tr');
             headerTr.className = 'date-header-group';
             headerTr.innerHTML = `
-                <td colspan="5" class="py-2 px-3 border-top border-bottom border-primary border-opacity-20" style="background: rgba(13, 110, 253, 0.09);">
+                <td colspan="6" class="py-2 px-3 border-top border-bottom border-primary border-opacity-20" style="background: rgba(0, 91, 170, 0.12);">
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="fw-bold text-primary small">
                             <i class="fa-solid fa-calendar-day me-2"></i>${group.label}
                         </span>
-                        <span class="badge bg-primary bg-opacity-20 text-primary border border-primary border-opacity-30 rounded-pill px-2.5 py-1 small">
+                        <span class="badge badge-area rounded-pill px-2.5 py-1 small">
                             ${group.items.length} Insiden
                         </span>
                     </div>
@@ -753,7 +1127,6 @@
             `;
             tbody.appendChild(headerTr);
 
-            // Item Insiden dalam Tanggal Tersebut
             group.items.forEach(inc => {
                 const isProblem = inc.status === 'PROBLEM';
                 const badgeClass = isProblem ? 'badge-down' : 'badge-up';
@@ -763,16 +1136,34 @@
                 const createdAtFormatted = formatDateTimeLocal(inc.created_at);
 
                 const waBadge = inc.notified_via_wa
-                    ? `<span class="badge badge-wa-sent px-2.5 py-1.5 small shadow-sm"><i class="fa-brands fa-whatsapp me-1" style="font-size: 0.875rem;"></i> Terkirim</span>`
-                    : `<span class="badge bg-secondary bg-opacity-20 text-secondary border border-secondary border-opacity-30 small"><i class="fa-solid fa-minus me-1"></i> N/A</span>`;
+                    ? `<span class="badge badge-wa-sent px-2 py-1 small shadow-sm"><i class="fa-brands fa-whatsapp me-1"></i> Terkirim</span>`
+                    : `<span class="badge badge-unknown small"><i class="fa-solid fa-minus me-1"></i> N/A</span>`;
 
                 const detailMessage = isProblem
-                    ? `<span class="text-danger code-font small">${inc.error_message || 'Unreachable Target'}</span>`
-                    : `<span class="text-success code-font small"><i class="fa-solid fa-bolt me-1"></i> Latency: ${inc.response_time_ms ? inc.response_time_ms.toFixed(1) + ' ms' : 'OK'}</span>`;
+                    ? `<span class="text-danger code-font small fw-bold">${inc.error_message || 'Unreachable Target'}</span>`
+                    : `<span class="text-success code-font small fw-bold"><i class="fa-solid fa-bolt me-1"></i> Latency: ${inc.response_time_ms ? inc.response_time_ms.toFixed(1) + ' ms' : 'OK'}</span>`;
+
+                let ackDisplay = '';
+                if (inc.is_acknowledged) {
+                    const ackTime = inc.acknowledged_at ? formatDateTimeLocal(inc.acknowledged_at) : '';
+                    ackDisplay = `
+                        <span class="badge badge-ack-claimed px-2.5 py-1.5 code-font d-inline-flex align-items-center gap-1" title="${inc.ack_message ? 'Catatan: ' + inc.ack_message : ''} (Waktu ACK: ${ackTime})">
+                            <i class="fa-solid fa-user-check"></i> ACK by ${inc.acknowledged_by || 'PIC'}
+                        </span>
+                    `;
+                } else if (isProblem) {
+                    ackDisplay = `
+                        <button class="btn btn-warning text-dark btn-sm fw-bold rounded-pill px-3 py-1 shadow-sm d-inline-flex align-items-center gap-1" onclick="openAckModal(${inc.id}, '${(inc.service_name || 'Service').replace(/'/g, "\\'")}')">
+                            <i class="fa-solid fa-hand-holding-hand me-1"></i> Klaim / ACK
+                        </button>
+                    `;
+                } else {
+                    ackDisplay = `<span class="card-sub-text code-font small fw-semibold">-</span>`;
+                }
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td class="code-font small card-sub-text fw-semibold ps-4">${createdAtFormatted}</td>
+                    <td class="code-font small card-sub-text fw-semibold ps-3">${createdAtFormatted}</td>
                     <td class="fw-bold card-title-text">${inc.service_name || 'Service #' + inc.service_id}</td>
                     <td class="text-center">
                         <span class="status-badge ${badgeClass}" style="font-size: 0.75rem;">
@@ -781,13 +1172,66 @@
                     </td>
                     <td>${detailMessage}</td>
                     <td class="text-center">${waBadge}</td>
+                    <td class="text-center">${ackDisplay}</td>
                 `;
                 tbody.appendChild(tr);
             });
         });
     }
 
-    // FORM HANDLER: CREATE SERVICE
+    let pendingAckIncidentId = null;
+
+    function openAckModal(incidentId, serviceName) {
+        pendingAckIncidentId = incidentId;
+        document.getElementById('ack_incident_service').innerText = serviceName;
+        document.getElementById('ack_engineer_name').value = '';
+        document.getElementById('ack_notes').value = '';
+        const modal = new bootstrap.Modal(document.getElementById('ackIncidentModal'));
+        modal.show();
+    }
+
+    async function handleAckIncident(e) {
+        e.preventDefault();
+        if (!pendingAckIncidentId) return;
+
+        const engineer = document.getElementById('ack_engineer_name').value.trim();
+        const notes = document.getElementById('ack_notes').value.trim();
+
+        if (!engineer) {
+            alert('Harap isi nama PIC / Engineer penangan.');
+            return;
+        }
+
+        const btn = document.getElementById('btn-submit-ack');
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`/api/v1/incidents/${pendingAckIncidentId}/ack`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    acknowledged_by: engineer,
+                    ack_message: notes
+                })
+            });
+
+            if (res.ok) {
+                const modalElem = document.getElementById('ackIncidentModal');
+                const modal = bootstrap.Modal.getInstance(modalElem);
+                if (modal) modal.hide();
+                refreshAllData();
+            } else {
+                const errData = await res.json();
+                alert('Gagal merekam ACK insiden: ' + (errData.detail || 'Terjadi kesalahan.'));
+            }
+        } catch (err) {
+            alert('Gagal menghubungi server: ' + err.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // CREATE SERVICE HANDLER
     async function handleCreateService(e) {
         e.preventDefault();
         const btn = document.getElementById('btn-save-add');
@@ -795,6 +1239,8 @@
 
         const payload = {
             name: document.getElementById('add_name').value.trim(),
+            area: document.getElementById('add_area').value,
+            group_name: document.getElementById('add_group_name').value.trim() || 'General',
             target_url: document.getElementById('add_target_url').value.trim(),
             check_type: document.getElementById('add_check_type').value,
             interval_seconds: parseInt(document.getElementById('add_interval_seconds').value, 10),
@@ -811,7 +1257,6 @@
             });
 
             if (res.ok) {
-                // Close modal
                 const modal = bootstrap.Modal.getInstance(document.getElementById('addServiceModal'));
                 if (modal) modal.hide();
 
@@ -828,13 +1273,15 @@
         }
     }
 
-    // OPEN EDIT MODAL
+    // EDIT SERVICE HANDLER
     function openEditModal(serviceId) {
         const svc = rawServices.find(s => s.id === serviceId);
         if (!svc) return;
 
         document.getElementById('edit_service_id').value = svc.id;
         document.getElementById('edit_name').value = svc.name;
+        document.getElementById('edit_area').value = svc.area || 'Semarang';
+        document.getElementById('edit_group_name').value = svc.group_name || 'General';
         document.getElementById('edit_target_url').value = svc.target_url;
         document.getElementById('edit_check_type').value = svc.check_type || 'HTTP';
         document.getElementById('edit_interval_seconds').value = svc.interval_seconds;
@@ -846,7 +1293,6 @@
         modal.show();
     }
 
-    // FORM HANDLER: UPDATE SERVICE
     async function handleUpdateService(e) {
         e.preventDefault();
         const serviceId = document.getElementById('edit_service_id').value;
@@ -855,6 +1301,8 @@
 
         const payload = {
             name: document.getElementById('edit_name').value.trim(),
+            area: document.getElementById('edit_area').value,
+            group_name: document.getElementById('edit_group_name').value.trim(),
             target_url: document.getElementById('edit_target_url').value.trim(),
             check_type: document.getElementById('edit_check_type').value,
             interval_seconds: parseInt(document.getElementById('edit_interval_seconds').value, 10),
