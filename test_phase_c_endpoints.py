@@ -174,6 +174,70 @@ class TestPhaseCEndpoints(unittest.TestCase):
         self.assertEqual(data["ack_message"], "Investigasi link FO di site Rewulu")
         self.assertIsNotNone(data["acknowledged_at"])
 
+    def test_export_incidents_csv(self):
+        """Uji endpoint GET /api/v1/incidents/export untuk ekspor laporan insiden ke CSV/Excel."""
+        db = TestingSessionLocal()
+        s1 = MonitoredService(
+            name="Rewulu Fuel Terminal API",
+            target_url="http://10.20.1.1/health",
+            region="MOR IV (Jateng & DIY)",
+            area="Yogyakarta",
+            group_name="Fuel Terminal"
+        )
+        db.add(s1)
+        db.commit()
+
+        inc1 = IncidentLog(
+            service_id=s1.id,
+            status="PROBLEM",
+            error_message="HTTP 500 Internal Server Error",
+            severity="DISASTER",
+            response_time_ms=543.2,
+            is_acknowledged=True,
+            acknowledged_by="PIC Rewulu",
+            ack_message="Restarting service container"
+        )
+        inc2 = IncidentLog(
+            service_id=s1.id,
+            status="PROBLEM",
+            error_message="Connection Refused",
+            severity="HIGH",
+            is_acknowledged=False
+        )
+        db.add_all([inc1, inc2])
+        db.commit()
+        db.close()
+
+        # 1. Test ekspor tanpa filter
+        res = self.client.get("/api/v1/incidents/export")
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.headers["content-type"].startswith("text/csv"))
+        self.assertIn('attachment; filename="Pertamina_Shield_Incidents_MOR_IV_', res.headers["content-disposition"])
+
+        content = res.text
+        # Pastikan UTF-8 BOM ada
+        self.assertTrue(content.startswith('\ufeff'))
+        # Pastikan header CSV lengkap
+        self.assertIn("Waktu Kejadian,Target / Layanan,Area MOR IV,Group,Severity Level,Status Code / Detail Error,Response Time (ms),Status ACK,Ditangani Oleh (PIC),Catatan Penanganan,Waktu ACK", content)
+        self.assertIn("Rewulu Fuel Terminal API", content)
+        self.assertIn("Yogyakarta", content)
+        self.assertIn("DISASTER", content)
+        self.assertIn("Restarting service container", content)
+        self.assertIn("PIC Rewulu", content)
+
+        # 2. Test ekspor dengan filter unacknowledged_only=true
+        res_unack = self.client.get("/api/v1/incidents/export", params={"unacknowledged_only": "true"})
+        self.assertEqual(res_unack.status_code, 200)
+        content_unack = res_unack.text
+        self.assertIn("Connection Refused", content_unack)
+        self.assertNotIn("Restarting service container", content_unack)
+
+        # 3. Test ekspor dengan filter area Yogyakarta
+        res_area = self.client.get("/api/v1/incidents/export", params={"area": "Yogyakarta"})
+        self.assertEqual(res_area.status_code, 200)
+        self.assertIn("Yogyakarta", res_area.text)
+
 
 if __name__ == "__main__":
     unittest.main()
+

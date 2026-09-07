@@ -1,10 +1,11 @@
+import csv
 import io
 import re
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, date
 from typing import List, Optional
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, File, UploadFile, status
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
@@ -35,6 +36,19 @@ def _format_utc_datetime(dt: Optional[datetime]) -> Optional[datetime]:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=timezone.utc)
     return dt
+
+
+def _format_wib(dt: Optional[datetime]) -> str:
+    """Format datetime object ke format string 'YYYY-MM-DD HH:MM:SS WIB' dalam timezone UTC+7 (WIB)."""
+    if dt is None:
+        return ""
+    if dt.tzinfo is None:
+        wib_dt = dt + timedelta(hours=7)
+    else:
+        wib_tz = timezone(timedelta(hours=7))
+        wib_dt = dt.astimezone(wib_tz)
+    return wib_dt.strftime("%Y-%m-%d %H:%M:%S WIB")
+
 
 
 def _enrich_service_response(db: Session, service: MonitoredService) -> ServiceResponse:
@@ -595,6 +609,122 @@ def acknowledge_incident(
     db.refresh(log)
 
     return _enrich_incident_response(log)
+
+
+@router.get(
+    "/incidents/export",
+    summary="Ekspor laporan insiden ke format CSV / Excel"
+)
+def export_incidents_csv(
+    start_date: Optional[date] = Query(None, description="Filter tanggal awal (YYYY-MM-DD)"),
+    end_date: Optional[date] = Query(None, description="Filter tanggal akhir (YYYY-MM-DD)"),
+    area: Optional[str] = Query(None, description="Filter area MOR IV (Semarang, Solo, Tegal, Cilacap, Yogyakarta)"),
+    severity: Optional[str] = Query(None, description="Filter tingkat keparahan (INFO, WARNING, HIGH, DISASTER)"),
+    unacknowledged_only: bool = Query(False, description="Filter hanya insiden yang belum di-acknowledge"),
+    db: Session = Depends(get_db)
+):
+    """
+    Ekspor data laporan insiden ke format CSV yang kompatibel dengan Microsoft Excel (UTF-8 BOM).
+    Mendukung filter tanggal awal/akhir, area MOR IV, severity level, dan status ACK.
+    """
+    query = db.query(IncidentLog).join(MonitoredService, IncidentLog.service_id == MonitoredService.id)
+
+    if start_date:
+        start_dt = datetime.combine(start_date, datetime.min.time()).replace(tzinfo=timezone.utc)
+        query = query.filter(IncidentLog.created_at >= start_dt)
+
+    if end_date:
+        end_dt = datetime.combine(end_date, datetime.max.time()).replace(tzinfo=timezone.utc)
+        query = query.filter(IncidentLog.created_at <= end_dt)
+
+    if area and area.strip() and area.upper() != "ALL":
+        query = query.filter(MonitoredService.area.ilike(f"%{area.strip()}%"))
+
+    if severity and severity.strip() and severity.upper() != "ALL":
+        query = query.filter(IncidentLog.severity == severity.strip().upper())
+
+    if unacknowledged_only:
+        query = query.filter(IncidentLog.is_acknowledged == False)
+
+    query = query.order_by(IncidentLog.created_at.desc())
+
+    def csv_generator():
+        # UTF-8 Byte Order Mark (BOM) agar MS Excel otomatis membaca encoding UTF-8 tanpa karakter acak
+        yield '\ufeff'
+
+        output = io.StringIO()
+        writer = csv.writer(output)
+
+        headers = [
+            "Waktu Kejadian",
+            "Target / Layanan",
+            "Area MOR IV",
+            "Group",
+            "Severity Level",
+            "Status Code / Detail Error",
+            "Response Time (ms)",
+            "Status ACK",
+            "Ditangani Oleh (PIC)",
+            "Catatan Penanganan",
+            "Waktu ACK"
+        ]
+        writer.writerow(headers)
+        yield output.getvalue()
+        output.seek(0)
+        output.truncate(0)
+
+        logs = query.yield_per(100)
+        for log in logs:
+            svc = log.service
+            waktu_kejadian = _format_wib(log.created_at)
+            target_layanan = svc.name if svc else "Unknown Service"
+            area_mor = getattr(svc, 'area', '') if svc else ''
+            group_name = getattr(svc, 'group_name', '') if svc else ''
+            severity_level = getattr(log, 'severity', 'HIGH') or 'HIGH'
+
+            detail_error = ""
+            if log.status_code and log.error_message:
+                detail_error = f"[{log.status_code}] {log.error_message}"
+            elif log.error_message:
+                detail_error = log.error_message
+            elif log.status_code:
+                detail_error = f"Status Code: {log.status_code}"
+            else:
+                detail_error = log.status or ""
+
+            resp_time = f"{log.response_time_ms:.1f}" if log.response_time_ms is not None else ""
+            status_ack = "Sudah" if getattr(log, 'is_acknowledged', False) else "Belum"
+            pic = getattr(log, 'acknowledged_by', '') or ''
+            catatan = getattr(log, 'ack_message', '') or ''
+            waktu_ack = _format_wib(getattr(log, 'acknowledged_at', None))
+
+            writer.writerow([
+                waktu_kejadian,
+                target_layanan,
+                area_mor,
+                group_name,
+                severity_level,
+                detail_error,
+                resp_time,
+                status_ack,
+                pic,
+                catatan,
+                waktu_ack
+            ])
+            yield output.getvalue()
+            output.seek(0)
+            output.truncate(0)
+
+    filename_date = datetime.now().strftime("%Y%m%d")
+    filename = f"Pertamina_Shield_Incidents_MOR_IV_{filename_date}.csv"
+
+    return StreamingResponse(
+        csv_generator(),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        }
+    )
 
 
 @router.get(

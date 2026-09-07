@@ -104,6 +104,33 @@ async def noc_dashboard_view(request: Request):
     )
 
 
+@app.get("/incidents", response_class=HTMLResponse, summary="Incident Logs View")
+async def incidents_view(request: Request):
+    return templates.TemplateResponse("noc_dashboard.html", {"request": request, "active_page": "incidents", "session": {"user": "admin"}})
+
+
+@app.get("/maintenance", response_class=HTMLResponse, summary="Maintenance Mode View")
+async def maintenance_view(request: Request):
+    return templates.TemplateResponse("noc_dashboard.html", {"request": request, "active_page": "maintenance", "session": {"user": "admin"}})
+
+
+@app.get("/devices", response_class=HTMLResponse, summary="Device Management View")
+async def devices_view(request: Request):
+    return templates.TemplateResponse("devices.html", {"request": request, "active_page": "devices", "session": {"user": "admin"}})
+
+
+@app.get("/settings/notifications", response_class=HTMLResponse, summary="WA Routing Settings View")
+@app.get("/notifications", response_class=HTMLResponse, include_in_schema=False)
+async def notifications_view(request: Request):
+    return templates.TemplateResponse("system.html", {"request": request, "active_page": "notifications", "session": {"user": "admin"}})
+
+
+@app.get("/system", response_class=HTMLResponse, summary="System Status View")
+async def system_view(request: Request):
+    return templates.TemplateResponse("system.html", {"request": request, "active_page": "system", "session": {"user": "admin"}})
+
+
+
 @app.get("/api/health", response_class=JSONResponse, summary="FastAPI System Health Check")
 async def system_health_check():
     """Endpoint status kesehatan backend service FastAPI."""

@@ -155,12 +155,24 @@
         }
 
         .sidebar-menu {
-            padding: 1.5rem 0.75rem;
+            padding: 1.25rem 0.75rem;
             flex-grow: 1;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 4px;
+            overflow-y: auto;
         }
+
+        .sidebar-section-title {
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            padding: 0.6rem 0.75rem 0.25rem 0.75rem;
+            opacity: 0.85;
+        }
+
 
         .nav-link-custom {
             display: flex;
@@ -553,28 +565,45 @@
                 </svg>
             </div>
             <div style="min-width: 0;">
-                <div class="pertamina-brand-title">🛡️ PERTASHIELD-NMS</div>
-                <div class="pertamina-brand-sub">REGIONAL JBT</div>
+                <div class="pertamina-brand-title">🛡️ PERTASHIELD NMS</div>
+                <div class="pertamina-brand-sub">REGIONAL JBT (MOR IV)</div>
             </div>
         </div>
 
         <!-- Navigation Menu -->
         <nav class="sidebar-menu">
-            <a href="/noc" class="nav-link-custom {% if active_page == 'noc' %}active{% endif %}">
+            <!-- MAIN MONITORING SECTION -->
+            <div class="sidebar-section-title">MAIN MONITORING</div>
+            <a href="/noc" class="nav-link-custom {% if active_page == 'noc' %}active{% endif %}" title="Realtime NOC Command Center Dashboard">
                 <i class="fa-solid fa-shield-halved text-danger"></i>
                 <span>NOC Dashboard</span>
             </a>
-            <a href="/map" class="nav-link-custom {% if active_page == 'map' %}active{% endif %}">
-                <i class="fa-solid fa-map-location-dot"></i>
-                <span>GIS Location Map</span>
+            <a href="/incidents" class="nav-link-custom {% if active_page == 'incidents' %}active{% endif %}" title="Riwayat Log Insiden & Laporan Detail">
+                <i class="fa-solid fa-triangle-exclamation text-warning"></i>
+                <span class="flex-grow-1 text-truncate">Incident Logs & Reports</span>
+                <span id="sidebar-incident-badge" class="badge bg-danger rounded-pill small ms-auto fw-bold" style="font-size: 0.7rem; display: none;">0</span>
             </a>
-            <a href="/devices" class="nav-link-custom {% if active_page == 'devices' %}active{% endif %}">
-                <i class="fa-solid fa-sliders"></i>
+
+            <!-- CONFIGURATION & CONTROL SECTION -->
+            <div class="sidebar-section-title mt-2">CONFIGURATION & CONTROL</div>
+            <a href="/devices" class="nav-link-custom {% if active_page == 'devices' %}active{% endif %}" title="Untuk IP Network, CCTV, Server API, POS Dispenser">
+                <i class="fa-solid fa-sliders text-primary"></i>
                 <span>Device Management</span>
             </a>
-            <a href="/system" class="nav-link-custom {% if active_page == 'system' %}active{% endif %}">
-                <i class="fa-solid fa-server"></i>
-                <span>System Status</span>
+            <a href="/maintenance" class="nav-link-custom {% if active_page == 'maintenance' %}active{% endif %}" title="Akses toggle & jadwal maintenance">
+                <i class="fa-solid fa-wrench text-info"></i>
+                <span>Maintenance Mode</span>
+            </a>
+
+            <!-- SETTINGS & SYSTEM SECTION -->
+            <div class="sidebar-section-title mt-2">SETTINGS & SYSTEM</div>
+            <a href="/settings/notifications" class="nav-link-custom {% if active_page == 'notifications' %}active{% endif %}" title="Pemetaan grup Fonnte per Area MOR IV">
+                <i class="fa-brands fa-whatsapp text-success"></i>
+                <span>WA Routing Settings</span>
+            </a>
+            <a href="/system" class="nav-link-custom {% if active_page == 'system' %}active{% endif %}" title="Status Zabbix checker & log aktivitas">
+                <i class="fa-solid fa-server text-secondary"></i>
+                <span>System Health & Audit</span>
             </a>
         </nav>
 
@@ -722,8 +751,30 @@
             }
         };
 
-        // Global System Health Polling (3s)
+        // Active Incident Badge Handler for Sidebar Menu
+        function updateSidebarIncidentBadge() {
+            $.ajax({
+                url: '/api/v1/incidents?unacknowledged_only=true&limit=200',
+                method: 'GET',
+                dataType: 'json',
+                timeout: 4000,
+                success: function (res) {
+                    if (Array.isArray(res)) {
+                        const count = res.length;
+                        const badge = $('#sidebar-incident-badge');
+                        if (count > 0) {
+                            badge.text(count).fadeIn(200);
+                        } else {
+                            badge.fadeOut(200);
+                        }
+                    }
+                }
+            });
+        }
+
+        // Global System Health Polling (15s)
         function checkSystemHealth() {
+            updateSidebarIncidentBadge();
             $.ajax({
                 url: '/api/status',
                 method: 'GET',

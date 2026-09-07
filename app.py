@@ -353,7 +353,6 @@ def api_v1_services():
     """Flask REST API Endpoint untuk GET & POST services monitoring."""
     from database import SessionLocal
     from models.monitoring import MonitoredService, IncidentLog
-    from schemas.monitoring import ServiceCreate
 
     db = SessionLocal()
     try:
@@ -372,7 +371,10 @@ def api_v1_services():
                 expected_status_code=int(data.get("expected_status_code", 200)),
                 timeout_seconds=float(data.get("timeout_seconds", 5.0)),
                 is_active=bool(data.get("is_active", True)),
-                current_status="UNKNOWN"
+                current_status="UNKNOWN",
+                region=data.get("region", "MOR IV (Jateng & DIY)"),
+                area=data.get("area", "Semarang"),
+                group_name=data.get("group_name", "General")
             )
             db.add(svc)
             db.commit()
@@ -387,12 +389,44 @@ def api_v1_services():
                 "timeout_seconds": svc.timeout_seconds,
                 "is_active": svc.is_active,
                 "current_status": svc.current_status,
+                "region": getattr(svc, 'region', 'MOR IV (Jateng & DIY)') or 'MOR IV (Jateng & DIY)',
+                "area": getattr(svc, 'area', 'Semarang') or 'Semarang',
+                "group_name": getattr(svc, 'group_name', 'General') or 'General',
+                "is_maintenance": getattr(svc, 'is_maintenance', False),
+                "maintenance_until": svc.maintenance_until.isoformat() if getattr(svc, 'maintenance_until', None) else None,
                 "last_check_at": svc.last_check_at.isoformat() if svc.last_check_at else None,
                 "last_response_time_ms": None
             }), 201
 
-        # GET request
-        services = db.query(MonitoredService).all()
+        # GET request with multi-filter
+        region = request.args.get("region")
+        area = request.args.get("area")
+        group_name = request.args.get("group_name")
+        status_filter = request.args.get("status")
+        is_active_str = request.args.get("is_active")
+        search = request.args.get("search")
+
+        query = db.query(MonitoredService)
+
+        if region:
+            query = query.filter(MonitoredService.region.ilike(f"%{region.strip()}%"))
+        if area and area.upper() != "ALL":
+            query = query.filter(MonitoredService.area.ilike(f"%{area.strip()}%"))
+        if group_name:
+            query = query.filter(MonitoredService.group_name.ilike(f"%{group_name.strip()}%"))
+        if status_filter and status_filter.upper() != "ALL":
+            query = query.filter(MonitoredService.current_status == status_filter.upper())
+        if is_active_str is not None:
+            if is_active_str.lower() == "true": query = query.filter(MonitoredService.is_active == True)
+            elif is_active_str.lower() == "false": query = query.filter(MonitoredService.is_active == False)
+        if search:
+            search_pat = f"%{search.strip()}%"
+            query = query.filter(
+                (MonitoredService.name.ilike(search_pat)) |
+                (MonitoredService.target_url.ilike(search_pat))
+            )
+
+        services = query.order_by(MonitoredService.id.asc()).all()
         res = []
         for s in services:
             latest_log = db.query(IncidentLog).filter(
@@ -410,6 +444,11 @@ def api_v1_services():
                 "timeout_seconds": s.timeout_seconds,
                 "is_active": s.is_active,
                 "current_status": s.current_status,
+                "region": getattr(s, 'region', 'MOR IV (Jateng & DIY)') or 'MOR IV (Jateng & DIY)',
+                "area": getattr(s, 'area', 'Semarang') or 'Semarang',
+                "group_name": getattr(s, 'group_name', 'General') or 'General',
+                "is_maintenance": getattr(s, 'is_maintenance', False),
+                "maintenance_until": s.maintenance_until.isoformat() if getattr(s, 'maintenance_until', None) else None,
                 "last_check_at": s.last_check_at.isoformat() if s.last_check_at else None,
                 "last_response_time_ms": latest_log.response_time_ms if latest_log else None
             })
@@ -445,6 +484,9 @@ def api_v1_service_detail(service_id):
             if "expected_status_code" in data: svc.expected_status_code = int(data["expected_status_code"])
             if "timeout_seconds" in data: svc.timeout_seconds = float(data["timeout_seconds"])
             if "is_active" in data: svc.is_active = bool(data["is_active"])
+            if "area" in data: svc.area = data["area"]
+            if "group_name" in data: svc.group_name = data["group_name"]
+            if "region" in data: svc.region = data["region"]
             db.commit()
             db.refresh(svc)
 
@@ -463,9 +505,296 @@ def api_v1_service_detail(service_id):
             "timeout_seconds": svc.timeout_seconds,
             "is_active": svc.is_active,
             "current_status": svc.current_status,
+            "region": getattr(svc, 'region', 'MOR IV (Jateng & DIY)') or 'MOR IV (Jateng & DIY)',
+            "area": getattr(svc, 'area', 'Semarang') or 'Semarang',
+            "group_name": getattr(svc, 'group_name', 'General') or 'General',
+            "is_maintenance": getattr(svc, 'is_maintenance', False),
+            "maintenance_until": svc.maintenance_until.isoformat() if getattr(svc, 'maintenance_until', None) else None,
             "last_check_at": svc.last_check_at.isoformat() if svc.last_check_at else None,
             "last_response_time_ms": latest_log.response_time_ms if latest_log else None
         })
+    finally:
+        db.close()
+
+
+@app.route("/api/v1/services/<int:service_id>/maintenance", methods=["POST"])
+@login_required
+def api_v1_toggle_maintenance(service_id):
+    """Flask REST API Endpoint untuk mengaktifkan / menonaktifkan maintenance mode."""
+    from database import SessionLocal
+    from models.monitoring import MonitoredService, IncidentLog
+
+    db = SessionLocal()
+    try:
+        svc = db.query(MonitoredService).filter(MonitoredService.id == service_id).first()
+        if not svc:
+            return jsonify({"detail": f"Service ID {service_id} tidak ditemukan."}), 404
+
+        data = request.get_json() or {}
+        is_maint = bool(data.get("is_maintenance", False))
+        duration = int(data.get("duration_minutes", 0))
+
+        svc.is_maintenance = is_maint
+        if is_maint and duration > 0:
+            svc.maintenance_until = datetime.now(timezone.utc) + timedelta(minutes=duration)
+        else:
+            svc.maintenance_until = None
+
+        db.commit()
+        db.refresh(svc)
+
+        latest_log = db.query(IncidentLog).filter(
+            IncidentLog.service_id == svc.id,
+            IncidentLog.response_time_ms.isnot(None)
+        ).order_by(IncidentLog.created_at.desc()).first()
+
+        return jsonify({
+            "id": svc.id,
+            "name": svc.name,
+            "target_url": svc.target_url,
+            "check_type": svc.check_type,
+            "interval_seconds": svc.interval_seconds,
+            "expected_status_code": svc.expected_status_code,
+            "timeout_seconds": svc.timeout_seconds,
+            "is_active": svc.is_active,
+            "current_status": svc.current_status,
+            "region": getattr(svc, 'region', 'MOR IV (Jateng & DIY)') or 'MOR IV (Jateng & DIY)',
+            "area": getattr(svc, 'area', 'Semarang') or 'Semarang',
+            "group_name": getattr(svc, 'group_name', 'General') or 'General',
+            "is_maintenance": getattr(svc, 'is_maintenance', False),
+            "maintenance_until": svc.maintenance_until.isoformat() if getattr(svc, 'maintenance_until', None) else None,
+            "last_check_at": svc.last_check_at.isoformat() if svc.last_check_at else None,
+            "last_response_time_ms": latest_log.response_time_ms if latest_log else None
+        })
+    finally:
+        db.close()
+
+
+@app.route("/api/v1/regions/summary", methods=["GET"])
+@login_required
+def api_v1_region_summary():
+    """Flask REST API Endpoint untuk ringkasan agregasi kesehatan MOR IV per area."""
+    from database import SessionLocal
+    from models.monitoring import MonitoredService
+
+    region = request.args.get("region", "MOR IV (Jateng & DIY)")
+    db = SessionLocal()
+    try:
+        services = db.query(MonitoredService).filter(MonitoredService.region == region).all()
+        default_areas = ["Semarang", "Solo", "Tegal", "Cilacap", "Yogyakarta"]
+
+        area_map = {}
+        for svc in services:
+            area_name = svc.area or "Semarang"
+            if area_name not in area_map:
+                area_map[area_name] = []
+            area_map[area_name].append(svc)
+
+        for d_area in default_areas:
+            if d_area not in area_map:
+                area_map[d_area] = []
+
+        area_summaries = []
+        for area_name, svcs in area_map.items():
+            total_services = len(svcs)
+            services_up = sum(1 for s in svcs if s.current_status == "UP" and not getattr(s, 'is_maintenance', False))
+            services_down = sum(1 for s in svcs if s.current_status == "DOWN" and not getattr(s, 'is_maintenance', False))
+            services_warning = sum(1 for s in svcs if s.current_status == "WARNING" and not getattr(s, 'is_maintenance', False))
+            services_maintenance = sum(1 for s in svcs if getattr(s, 'is_maintenance', False))
+
+            if total_services > 0:
+                health_percentage = round((services_up / total_services) * 100.0, 2)
+            else:
+                health_percentage = 100.0
+
+            area_summaries.append({
+                "area": area_name,
+                "total_services": total_services,
+                "services_up": services_up,
+                "services_down": services_down,
+                "services_warning": services_warning,
+                "services_maintenance": services_maintenance,
+                "health_percentage": health_percentage
+            })
+
+        area_summaries.sort(key=lambda x: x["area"])
+
+        return jsonify({
+            "region": region,
+            "areas": area_summaries
+        })
+    finally:
+        db.close()
+
+
+@app.route("/api/v1/incidents/<int:incident_id>/ack", methods=["POST"])
+@login_required
+def api_v1_ack_incident(incident_id):
+    """Flask REST API Endpoint untuk klaim / ACK insiden oleh engineer."""
+    from database import SessionLocal
+    from models.monitoring import IncidentLog
+
+    db = SessionLocal()
+    try:
+        log = db.query(IncidentLog).filter(IncidentLog.id == incident_id).first()
+        if not log:
+            return jsonify({"detail": f"Log insiden ID {incident_id} tidak ditemukan."}), 404
+
+        data = request.get_json() or {}
+        ack_by = data.get("acknowledged_by", "").strip()
+        ack_msg = data.get("ack_message", "").strip()
+
+        if not ack_by:
+            return jsonify({"detail": "Nama engineer penangan (acknowledged_by) wajib diisi."}), 400
+
+        log.is_acknowledged = True
+        log.acknowledged_by = ack_by
+        log.acknowledged_at = datetime.now(timezone.utc)
+        log.ack_message = ack_msg if ack_msg else None
+
+        db.commit()
+        db.refresh(log)
+
+        return jsonify({
+            "id": log.id,
+            "service_id": log.service_id,
+            "service_name": log.service.name if log.service else "Unknown Service",
+            "target_url": log.service.target_url if log.service else None,
+            "status": log.status,
+            "severity": getattr(log, 'severity', 'HIGH') or 'HIGH',
+            "status_code": getattr(log, 'status_code', None),
+            "response_time_ms": log.response_time_ms,
+            "error_message": log.error_message,
+            "wa_alert_sent": getattr(log, 'notified_via_wa', False),
+            "is_acknowledged": getattr(log, 'is_acknowledged', False),
+            "acknowledged_by": getattr(log, 'acknowledged_by', None),
+            "acknowledged_at": log.acknowledged_at.isoformat() if getattr(log, 'acknowledged_at', None) else None,
+            "ack_message": getattr(log, 'ack_message', None),
+            "created_at": log.created_at.isoformat() if log.created_at else None
+        })
+    finally:
+        db.close()
+
+
+@app.route("/api/v1/incidents/export", methods=["GET"])
+@login_required
+def api_v1_export_incidents_csv():
+    """Flask REST API Endpoint untuk ekspor laporan insiden ke CSV kompatibel MS Excel (UTF-8 BOM)."""
+    import io, csv
+    from datetime import datetime, timezone, timedelta
+    from database import SessionLocal
+    from models.monitoring import MonitoredService, IncidentLog
+
+    db = SessionLocal()
+    try:
+        query = db.query(IncidentLog).join(MonitoredService, IncidentLog.service_id == MonitoredService.id)
+
+        start_date_str = request.args.get("start_date")
+        end_date_str = request.args.get("end_date")
+        area_str = request.args.get("area")
+        severity_str = request.args.get("severity")
+        unack_str = request.args.get("unacknowledged_only", "false").lower()
+
+        if start_date_str:
+            try:
+                s_date = datetime.strptime(start_date_str.strip(), "%Y-%m-%d").date()
+                s_dt = datetime.combine(s_date, datetime.min.time()).replace(tzinfo=timezone.utc)
+                query = query.filter(IncidentLog.created_at >= s_dt)
+            except ValueError:
+                pass
+
+        if end_date_str:
+            try:
+                e_date = datetime.strptime(end_date_str.strip(), "%Y-%m-%d").date()
+                e_dt = datetime.combine(e_date, datetime.max.time()).replace(tzinfo=timezone.utc)
+                query = query.filter(IncidentLog.created_at <= e_dt)
+            except ValueError:
+                pass
+
+        if area_str and area_str.strip() and area_str.upper() != "ALL":
+            query = query.filter(MonitoredService.area.ilike(f"%{area_str.strip()}%"))
+
+        if severity_str and severity_str.strip() and severity_str.upper() != "ALL":
+            query = query.filter(IncidentLog.severity == severity_str.strip().upper())
+
+        if unack_str in ["true", "1", "yes"]:
+            query = query.filter(IncidentLog.is_acknowledged == False)
+
+        logs = query.order_by(IncidentLog.created_at.desc()).yield_per(100)
+
+        output = io.StringIO()
+        output.write('\ufeff')
+
+        writer = csv.writer(output)
+        writer.writerow([
+            "Waktu Kejadian",
+            "Target / Layanan",
+            "Area MOR IV",
+            "Group",
+            "Severity Level",
+            "Status Code / Detail Error",
+            "Response Time (ms)",
+            "Status ACK",
+            "Ditangani Oleh (PIC)",
+            "Catatan Penanganan",
+            "Waktu ACK"
+        ])
+
+        def format_wib(dt):
+            if not dt:
+                return ""
+            if dt.tzinfo is None:
+                wib_dt = dt + timedelta(hours=7)
+            else:
+                wib_tz = timezone(timedelta(hours=7))
+                wib_dt = dt.astimezone(wib_tz)
+            return wib_dt.strftime("%Y-%m-%d %H:%M:%S WIB")
+
+        for log in logs:
+            svc = log.service
+            waktu_kejadian = format_wib(log.created_at)
+            target_layanan = svc.name if svc else "Unknown Service"
+            area_mor = getattr(svc, 'area', '') if svc else ''
+            group_name = getattr(svc, 'group_name', '') if svc else ''
+            severity_level = getattr(log, 'severity', 'HIGH') or 'HIGH'
+
+            detail_error = ""
+            if log.status_code and log.error_message:
+                detail_error = f"[{log.status_code}] {log.error_message}"
+            elif log.error_message:
+                detail_error = log.error_message
+            elif log.status_code:
+                detail_error = f"Status Code: {log.status_code}"
+            else:
+                detail_error = log.status or ""
+
+            resp_time = f"{log.response_time_ms:.1f}" if log.response_time_ms is not None else ""
+            status_ack = "Sudah" if getattr(log, 'is_acknowledged', False) else "Belum"
+            pic = getattr(log, 'acknowledged_by', '') or ''
+            catatan = getattr(log, 'ack_message', '') or ''
+            waktu_ack = format_wib(getattr(log, 'acknowledged_at', None))
+
+            writer.writerow([
+                waktu_kejadian,
+                target_layanan,
+                area_mor,
+                group_name,
+                severity_level,
+                detail_error,
+                resp_time,
+                status_ack,
+                pic,
+                catatan,
+                waktu_ack
+            ])
+
+        filename_date = datetime.now().strftime("%Y%m%d")
+        filename = f"Pertamina_Shield_Incidents_MOR_IV_{filename_date}.csv"
+
+        response = make_response(output.getvalue())
+        response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+        response.headers["Content-Type"] = "text/csv; charset=utf-8"
+        return response
     finally:
         db.close()
 
@@ -479,9 +808,40 @@ def api_v1_incidents():
 
     db = SessionLocal()
     try:
-        limit_val = int(request.args.get("limit", 50))
-        logs = db.query(IncidentLog).join(MonitoredService, IncidentLog.service_id == MonitoredService.id)\
-            .order_by(IncidentLog.created_at.desc()).limit(limit_val).all()
+        limit_val = int(request.args.get("limit", 200))
+        service_id = request.args.get("service_id")
+        status_filter = request.args.get("status")
+        unack_filter = request.args.get("unacknowledged_only", "false").lower()
+        severity_filter = request.args.get("severity")
+        date_filter = request.args.get("date")
+
+        query = db.query(IncidentLog).join(MonitoredService, IncidentLog.service_id == MonitoredService.id)
+
+        if service_id:
+            try:
+                query = query.filter(IncidentLog.service_id == int(service_id))
+            except ValueError:
+                pass
+
+        if status_filter and status_filter.upper() != "ALL":
+            query = query.filter(IncidentLog.status == status_filter.upper())
+
+        if unack_filter in ["true", "1", "yes"]:
+            query = query.filter(IncidentLog.is_acknowledged == False)
+
+        if severity_filter and severity_filter.upper() != "ALL":
+            query = query.filter(IncidentLog.severity == severity_filter.upper())
+
+        if date_filter:
+            try:
+                target_date = datetime.strptime(date_filter.strip(), "%Y-%m-%d").date()
+                start_dt = datetime.combine(target_date, datetime.min.time()).replace(tzinfo=timezone.utc)
+                end_dt = datetime.combine(target_date, datetime.max.time()).replace(tzinfo=timezone.utc)
+                query = query.filter(IncidentLog.created_at >= start_dt, IncidentLog.created_at <= end_dt)
+            except ValueError:
+                pass
+
+        logs = query.order_by(IncidentLog.created_at.desc()).limit(limit_val).all()
 
         res = []
         for inc in logs:
@@ -491,10 +851,16 @@ def api_v1_incidents():
                 "service_name": inc.service.name if inc.service else "Unknown",
                 "target_url": inc.service.target_url if inc.service else None,
                 "status": inc.status,
+                "severity": getattr(inc, 'severity', 'HIGH') or 'HIGH',
+                "status_code": getattr(inc, 'status_code', None),
                 "error_message": inc.error_message,
                 "response_time_ms": inc.response_time_ms,
-                "notified_via_wa": inc.notified_via_wa,
-                "created_at": inc.created_at.isoformat()
+                "wa_alert_sent": getattr(inc, 'notified_via_wa', False),
+                "is_acknowledged": getattr(inc, 'is_acknowledged', False),
+                "acknowledged_by": getattr(inc, 'acknowledged_by', None),
+                "acknowledged_at": inc.acknowledged_at.isoformat() if getattr(inc, 'acknowledged_at', None) else None,
+                "ack_message": getattr(inc, 'ack_message', None),
+                "created_at": inc.created_at.isoformat() if inc.created_at else None
             })
         return jsonify(res)
     finally:
@@ -685,11 +1051,18 @@ def noc_dashboard():
     return render_template("noc_dashboard.html", active_page="noc")
 
 
-@app.route("/map")
+@app.route("/incidents")
 @login_required
-def map_page():
-    """Render GIS Location-Centric Monitoring Map UI."""
-    return render_template("map.html", active_page="map")
+def incidents_page():
+    """Render Incident Logs & Reports View."""
+    return render_template("noc_dashboard.html", active_page="incidents")
+
+
+@app.route("/maintenance")
+@login_required
+def maintenance_page():
+    """Render Maintenance Mode Control View."""
+    return render_template("noc_dashboard.html", active_page="maintenance")
 
 
 @app.route("/devices")
@@ -697,6 +1070,14 @@ def map_page():
 def devices():
     """Render Device Management & Import Target UI."""
     return render_template("devices.html", active_page="devices")
+
+
+@app.route("/settings/notifications")
+@app.route("/notifications")
+@login_required
+def notifications_settings():
+    """Render WA Routing & Notification Settings UI."""
+    return render_template("system.html", active_page="notifications")
 
 
 @app.route("/system")
